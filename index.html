@@ -35,7 +35,7 @@ header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-
 h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;text-wrap:balance}
 header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}.right{grid-row:span 2}}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}.right{grid-row:span 3}}
 .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
 .inputs label{display:block;font-size:13px;color:var(--mute)}
 .inputs input{width:100%;font:700 20px "B612 Mono",monospace;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
@@ -62,6 +62,28 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
     <div class="acts"><button id="rand">New random scenario</button><button id="quiz" aria-pressed="false">Hide answers</button></div>
     <p id="err" role="alert"></p>
   </div>
+</section>
+
+<style>
+.wxq{display:flex;gap:8px}
+.wxq input{flex:1;font:700 20px "B612 Mono",monospace;text-transform:uppercase;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px;letter-spacing:.08em}
+.wxhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px}
+.wxname{font-weight:700;font-size:20px;line-height:1.15}
+.cat{font:700 12px "B612 Mono",monospace;padding:2px 8px;border-radius:6px;color:#fff;background:#2e7d32}
+.cat.MVFR{background:#1565c0}.cat.IFR{background:#c62828}.cat.LIFR{background:#8e24aa}
+.wxsub{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.wxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}
+.wxgrid b{font:700 18px "B612 Mono",monospace;display:block;white-space:nowrap}
+.raw{font:13px/1.45 "B612 Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.raw small{display:block;font:11px "B612",sans-serif;color:var(--mute);margin-bottom:2px}
+#wxUse{width:100%;margin-top:10px}
+#wxMsg{font-size:14px;color:var(--mute);margin:8px 0 0}
+</style>
+<section class="card" aria-label="Airfield weather">
+  <label for="icao" style="font-size:13px;color:var(--mute)">Airfield weather · ICAO code</label>
+  <form class="wxq" id="wxForm"><input id="icao" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="EGVP" aria-label="ICAO code"><button type="submit">Get METAR / TAF</button></form>
+  <div id="wxOut"></div>
+  <p id="wxMsg"></p>
 </section>
 
 <style>
@@ -143,6 +165,48 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
+// ---- Airfield weather ----
+const wxLive=id=>`https://aviationweather.gov/api/data/metar?ids=${id}&format=json&taf=true`;
+let wxCurrent=null;
+async function getWx(id){
+  try{const r=await fetch(wxLive(id),{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j)&&j.length){const s=j[0];return{st:{...s,id:s.icaoId},src:'live'}}}}catch(_){}
+  const r=await fetch('wx.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('Weather file not available yet');
+  const j=await r.json();return{st:j.stations.find(s=>s.id===id),src:'copy',fetched:j.fetched};
+}
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+function showWx(id,res){
+  const out=$('wxOut');out.innerHTML='';wxCurrent=null;
+  const st=res.st;
+  if(!st){$('wxMsg').textContent=`No METAR found for ${id}. Check the code; some airfields don't publish reports, or may be closed.`;return}
+  wxCurrent=st;
+  const nm=(st.name||id).replace(/,\s*[A-Z]{2},\s*GB$/,'').replace(/,\s*GB$/,'');
+  const head=el('div','wxhead');head.append(el('span','wxname',nm));
+  if(st.fltCat){const c=el('span','cat '+st.fltCat,st.fltCat);head.append(c)}
+  out.append(head);
+  const obs=st.obsTime?new Date(st.obsTime*1000):null;
+  const ago=obs?Math.max(0,Math.round((Date.now()-obs)/60000)):null;
+  out.append(el('div','wxsub',`${id}${obs?` · observed ${String(obs.getUTCHours()).padStart(2,'0')}${String(obs.getUTCMinutes()).padStart(2,'0')}Z (${ago<120?ago+' min':Math.round(ago/60)+' h'} ago)`:''}${res.src==='copy'?` · from the app's copy, updated ${(res.fetched||'').slice(11,16)}Z`:' · live'}`));
+  const vrb=st.wdir==='VRB'||st.wdir==null;
+  const wind=st.wspd===0?'Calm':`${vrb?'VRB':String(st.wdir).padStart(3,'0')}/${st.wspd}${st.wgst?'G'+st.wgst:''} kt`;
+  const g=el('div','wxgrid');
+  [['Wind (true)',wind],['Visibility',st.visib==null?'—':(String(st.visib).includes('+')||st.visib>=6?'10 km+':Math.round(st.visib*1.609)+' km')],
+   ['QNH',st.altim?Math.round(st.altim)+' hPa':'—'],['Temp / dew',st.temp!=null?`${Math.round(st.temp)}/${st.dewp!=null?Math.round(st.dewp):'—'} °C`:'—']]
+   .forEach(([k,v])=>{const d=el('div',null,k);d.append(el('b',null,v));g.append(d)});
+  out.append(g);
+  const raw=(lab,txt)=>{const p=el('p','raw');p.append(el('small',null,lab),document.createTextNode(txt));return p};
+  if(st.rawOb)out.append(raw('METAR',st.rawOb));
+  out.append(raw('TAF',st.rawTaf?st.rawTaf.replace(/\s+(BECMG|TEMPO|FM\d{6}|PROB\d{2}(?: TEMPO)?)/g,'\n  $1'):'No TAF issued'));
+  if(st.wspd>0&&!vrb){const b=el('button',null,`Use ${String(st.wdir).padStart(3,'0')}/${st.wspd} in the hold`);b.id='wxUse';
+    b.onclick=()=>{$('wd').value=String(st.wdir).padStart(3,'0');$('ws').value=st.wspd;run();window.scrollTo({top:0,behavior:'smooth'})};out.append(b)}
+  $('wxMsg').textContent='METAR wind is in degrees true; hold tracks are magnetic (UK variation is about 0–2° W). Training aid only — check official sources before flight.';
+}
+async function lookupWx(){
+  const id=$('icao').value.trim().toUpperCase();$('icao').value=id;
+  if(!/^[A-Z]{4}$/.test(id)){$('wxMsg').textContent='Enter a 4-letter ICAO code, e.g. EGVP.';return}
+  $('wxMsg').textContent='Fetching…';$('wxOut').innerHTML='';
+  try{showWx(id,await getWx(id));try{localStorage.setItem(KEY+'.icao',id)}catch(_){}}
+  catch(e){$('wxMsg').textContent='Could not fetch weather: '+e.message}
+}
 
 function read(){
   const v=id=>parseFloat($(id).value);
@@ -349,6 +413,9 @@ $('rand').onclick=()=>{
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){['hdg','tas','inb','wd','ws'].forEach(k=>{if(s[k]!=null)$(k).value=s[k]});right=s.right!==false;headUp=!!s.headUp;showSect=s.showSect!==false;
   $('rh').setAttribute('aria-pressed',right);$('lh').setAttribute('aria-pressed',!right);setView(headUp);setSect(showSect)}}catch(_){}
 run();
+$('wxForm').addEventListener('submit',e=>{e.preventDefault();$('icao').blur();lookupWx()});
+{const ic=$('icao');ic.addEventListener('focus',()=>{ic.dataset.prev=ic.value;ic.value=''});ic.addEventListener('blur',()=>{if(!ic.value.trim())ic.value=ic.dataset.prev||''});
+ try{const s=localStorage.getItem(KEY+'.icao');if(s)ic.value=s}catch(_){}}
 }
 </script>
 <style>.sect text.on{fill:var(--mag);font-weight:700}</style>

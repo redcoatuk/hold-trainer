@@ -1,0 +1,30 @@
+name: Update UK METAR and TAF
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: weather
+  cancel-in-progress: true
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch UK METARs and TAFs from aviationweather.gov
+        run: |
+          set -e
+          curl -fsS --retry 3 --retry-delay 10 -A "redcoatuk-hold-trainer (github.com/redcoatuk/hold-trainer)" \
+            "https://aviationweather.gov/api/data/metar?bbox=49.0,-8.7,61.0,2.0&format=json&taf=true" -o raw.json
+          jq -c --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            '{fetched:$t, stations:[ .[] | {id:.icaoId, name, obsTime, rawOb, rawTaf, wdir, wspd, wgst, visib, temp, dewp, altim, fltCat} ]}' raw.json > wx.json
+          rm raw.json
+          n=$(jq '.stations|length' wx.json); echo "Stations: $n"; test "$n" -gt 20
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add wx.json
+          git diff --cached --quiet || (git commit -m "Update UK METAR/TAF" && git push)
