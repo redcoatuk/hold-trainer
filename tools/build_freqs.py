@@ -1,11 +1,18 @@
 """Build freqs.json (UK airfield frequencies) from OurAirports open data.
-Usage: python3 tools/build_freqs.py airports.csv airport-frequencies.csv freq-overrides.json freqs.json"""
+Usage: python3 tools/build_freqs.py airports.csv airport-frequencies.csv navaids.csv freq-overrides.json freqs.json"""
 import csv, json, re, sys, collections
 
-ap_csv, fq_csv, ovr_path, out_path = sys.argv[1:5]
+ap_csv, fq_csv, nav_csv, ovr_path, out_path = sys.argv[1:6]
 UK = ('GB', 'GG', 'JE', 'IM')
 MIL_NAME = re.compile(r'\b(RAF|RNAS|MOD|MoD|Army|Royal Marines|AAC|Air Station)\b')
 MIL_ICAO = re.compile(r'^EG(D[A-FH-Z]|O|Q|U|V|W|X|Y)')
+
+def channel(mhz):
+    """DME/TACAN channel paired with a VHF nav frequency (ICAO Annex 10 pairing)."""
+    if mhz is None or not (108.0 <= mhz <= 117.95): return ''
+    if mhz < 112.3:
+        n = round((mhz - 108.0) * 20); return f'{17 + n // 2:03d}{"Y" if n % 2 else "X"}'
+    n = round((mhz - 112.3) * 20); return f'{70 + n // 2:03d}{"Y" if n % 2 else "X"}'
 
 def category(t, d):
     T, D = t.upper().strip(), (d or '').lower()
@@ -32,9 +39,26 @@ for r in csv.DictReader(open(fq_csv, encoding='utf-8')):
         f = round(f * 10, 3); note = 'corrected'; fixed += 1
     if not (108 <= f <= 137 or 225 <= f <= 400): dropped += 1; continue
     ap = aps[a]
+    if r['type'].upper().startswith('ILS') or 'ils' in (r['description'] or '').lower():
+        e = out.setdefault(a, {'n': ap['name'], 'm': ap['municipality'], 'g': ap['gps_code'] or a,
+                               'mil': bool(MIL_ICAO.match(a) or MIL_NAME.search(ap['name'])), 'f': []})
+        e.setdefault('nav', []).append(['ILS', '', f'{f:.2f}', channel(f), (r['description'] or r['type']).strip()])
+        continue
     e = out.setdefault(a, {'n': ap['name'], 'm': ap['municipality'], 'g': ap['gps_code'] or a,
                            'mil': bool(MIL_ICAO.match(a) or MIL_NAME.search(ap['name'])), 'f': []})
     e['f'].append([category(r['type'], r['description']), round(f, 3), (r['description'] or r['type']).strip(), r['type'].strip(), note])
+
+for r in csv.DictReader(open(nav_csv, encoding='utf-8')):
+    a = r['associated_airport']
+    if a not in aps or r['iso_country'] not in UK: continue
+    ap = aps[a]
+    e = out.setdefault(a, {'n': ap['name'], 'm': ap['municipality'], 'g': ap['gps_code'] or a,
+                           'mil': bool(MIL_ICAO.match(a) or MIL_NAME.search(ap['name'])), 'f': []})
+    t = r['type']; khz = float(r['frequency_khz'] or 0)
+    freq = f'{khz:.0f} kHz' if t.startswith('NDB') else (f'{khz/1000:.2f}' if khz else '')
+    ch = (r['dme_channel'] or '').strip()
+    if ch and ch[:-1].isdigit(): ch = f'{int(ch[:-1]):03d}{ch[-1]}'
+    e.setdefault('nav', []).append([t, r['ident'], freq, ch, r['name']])
 
 try:
     ovr = json.load(open(ovr_path, encoding='utf-8'))
@@ -48,6 +72,10 @@ for icao, v in ovr.items():
     if v.get('replace'): e['f'] = []
     for x in v.get('remove', []): e['f'] = [q for q in e['f'] if abs(q[1] - x) > 0.0005]
     for x in v.get('add', []): e['f'].append([x['cat'], x['mhz'], x.get('desc', x['cat']), x['cat'], 'local'])
+    for x in v.get('ils', []):
+        e.setdefault('nav', []).append(['ILS', x.get('ident', ''), f"{x['mhz']:.2f}", x.get('ch') or channel(x['mhz']), ('Runway ' + x['rwy']) if x.get('rwy') else x.get('desc', '')])
+    for x in v.get('nav', []):
+        e.setdefault('nav', []).append([x.get('type', ''), x.get('ident', ''), x.get('freq', ''), x.get('ch', ''), x.get('desc', '')])
 
 for e in out.values():
     e['f'].sort(key=lambda q: (q[1] > 200, q[1]))

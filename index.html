@@ -218,6 +218,10 @@ details li{margin-bottom:4px}
 .band{font:700 11px "B612 Mono",monospace;padding:1px 6px;border-radius:4px;border:1px solid var(--line);text-align:center;color:var(--mute)}
 .band.U{border-color:var(--mag);color:var(--mag)}
 .fqrow span:last-child{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.navt{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);gap:4px 10px;align-items:baseline;font-size:14px}
+.navt .hd{font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:3px}
+.navt b{font:700 17px "B612 Mono",monospace;white-space:nowrap}
+.navt .sub{grid-column:1/-1;font-size:12px;color:var(--mute);margin:-2px 0 4px}
 .fqnote{font-size:12px;color:var(--mute);margin:14px 0 0}
 </style>
 <section class="card">
@@ -241,7 +245,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.15';
+const APP_V='2026-12-10.16';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -624,7 +628,14 @@ function showFreq(id){const e=FQ[id];const out=$('fqOut');out.innerHTML='';$('fq
     for(const f of rows){const r=el('div','fqrow'),uhf=f[1]>200;r.append(el('b',null,f[1].toFixed(3)),el('span','band'+(uhf?' U':''),uhf?'UHF':'VHF'),
       el('span',null,(f[2]&&f[2]!==f[3]?f[2]:f[3])+(f[4]==='corrected'?' · decimal corrected':f[4]==='local'?' · local entry':'')));g.append(r)}
     out.append(g)}
-  if(!e.f.length)out.append(el('p','wxsub','No frequencies listed.'))}
+  if(!e.f.length)out.append(el('p','wxsub','No frequencies listed.'));
+  const nav=e.nav||[],ils=nav.filter(n=>n[0]==='ILS'),oth=nav.filter(n=>n[0]!=='ILS');
+  const table=(title,heads,rows)=>{const g=el('div','fqgrp');g.append(el('h4',null,title));const t=el('div','navt');
+    heads.forEach(h=>t.append(el('span','hd',h)));rows.forEach(r=>{r.cells.forEach((c,i)=>t.append(i===0||i===2?el('b',null,c||'—'):el('span','mono',c||'—')));if(r.sub)t.append(el('span','sub',r.sub))});g.append(t);return g};
+  const rwyOf=d=>{const m=(d||'').match(/(\d{2}[LRC]?(?:\/\d{2}[LRC]?)?)/);return m?m[1]:''};
+  out.append(ils.length?table('ILS',['Runway','Ident','Freq MHz','Channel'],ils.map(n=>({cells:[rwyOf(n[4]),n[1],n[2],n[3]]})))
+    :(()=>{const g=el('div','fqgrp');g.append(el('h4',null,'ILS'),el('p','wxsub','No ILS in the data for this airfield.'));return g})());
+  if(oth.length)out.append(table('Nav aids',['Type','Ident','Freq','Channel'],oth.map(n=>({cells:[n[0],n[1],n[2],n[3]],sub:n[4]&&n[4]!==e.n?n[4]:''}))));}
 {const q=$('fqq');
   q.addEventListener('input',async()=>{await loadFreqs();const ul=$('fqs');ul.innerHTML='';
     for(const[,id,e]of fqSearch(q.value)){const li=el('li'),b=el('button');b.type='button';b.append(el('b',null,id),el('span',null,e.n+(e.mil?' · MIL':'')));

@@ -1,4 +1,22 @@
 {
-  "_help": "Local corrections, applied on top of OurAirports. Per ICAO: name, mil (true/false), replace (true = drop all OurAirports entries), remove [MHz...], add [{cat, mhz, desc}]. cat is one of ATIS, Ground, Tower, Approach, Radar, Talkdown, Other.",
-  "_example": {"remove": [118.6], "add": [{"cat": "Talkdown", "mhz": 385.4, "desc": "Talkdown"}]}
+  "_help": "Local corrections, applied on top of OurAirports. Per ICAO: name, mil (true/false), replace (true = drop all OurAirports frequencies), remove [MHz...], add [{cat, mhz, desc}] where cat is ATIS, Ground, Tower, Approach, Radar, Talkdown or Other; ils [{rwy, ident, mhz}] (DME channel worked out from mhz, or give ch); nav [{type, ident, freq, ch, desc}].",
+  "_example": {
+    "remove": [
+      118.6
+    ],
+    "add": [
+      {
+        "cat": "Talkdown",
+        "mhz": 385.4,
+        "desc": "Talkdown"
+      }
+    ],
+    "ils": [
+      {
+        "rwy": "27",
+        "ident": "IXXX",
+        "mhz": 109.3
+      }
+    ]
+  }
 }

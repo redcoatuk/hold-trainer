@@ -18,9 +18,10 @@ jobs:
           set -e
           curl -fsSL --retry 3 -o /tmp/airports.csv https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airports.csv
           curl -fsSL --retry 3 -o /tmp/freqs.csv https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/airport-frequencies.csv
+          curl -fsSL --retry 3 -o /tmp/navaids.csv https://raw.githubusercontent.com/davidmegginson/ourairports-data/main/navaids.csv
       - name: Build freqs.json
         run: |
-          python3 tools/build_freqs.py /tmp/airports.csv /tmp/freqs.csv freq-overrides.json freqs.json
+          python3 tools/build_freqs.py /tmp/airports.csv /tmp/freqs.csv /tmp/navaids.csv freq-overrides.json freqs.json
           test "$(python3 -c 'import json;print(len(json.load(open("freqs.json"))))')" -gt 100
       - name: Commit if changed
         run: |
