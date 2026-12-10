@@ -179,7 +179,7 @@ function showWx(id,res){
   const st=res.st;
   if(!st){$('wxMsg').textContent=`No METAR found for ${id}. Check the code; some airfields don't publish reports, or may be closed.`;return}
   wxCurrent=st;
-  const nm=(st.name||id).replace(/,\s*[A-Z]{2},\s*GB$/,'').replace(/,\s*GB$/,'');
+  const nm=(st.name||id).replace(/,\s*[A-Z]{2},\s*GB$/,'').replace(/,\s*GB$/,'').replace(/\s*\bArpt\b/g,'').replace(/[()]/g,'').replace(/\s{2,}/g,' ').trim();
   const head=el('div','wxhead');head.append(el('span','wxname',nm));
   if(st.fltCat){const c=el('span','cat '+st.fltCat,st.fltCat);head.append(c)}
   out.append(head);
