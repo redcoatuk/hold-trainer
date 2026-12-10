@@ -179,7 +179,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.8';
+const APP_V='2026-12-10.9';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -273,7 +273,10 @@ function simulate(p,res){
     switch(phase){
       case 'entryTurn':lbl=res.entry==='offset'?`Turn onto offset track ${H(res.offTrk)}`:`Turn ${oppW} onto outbound, non-holding side`;
         if(turnTo(tgt,tdir)){phase='entryLeg';timer=0;marks.push([x,y,pts.length])}break;
-      case 'entryLeg':timer+=dt;lbl=`${res.entry==='offset'?'Offset':'Parallel'} leg ${T(timer)} / 1:00`;
+      case 'entryLeg':timer+=dt;
+        if(res.entry==='parallel'){// track the reciprocal of the inbound track (through the fix), drift applied
+          steer(norm(res.out+wca(res.out)+clamp(xt()*120,-45,45)));lbl=`Parallel: tracking ${H(res.out)} (reciprocal), ${T(timer)} / 1:00`}
+        else lbl=`Offset leg ${T(timer)} / 1:00`;
         if(timer>=60){phase=res.entry==='offset'?'inTurn':'parTurn';turned=0;marks.push([x,y,pts.length])}break;
       case 'parTurn':lbl=`Turn ${oppW} towards the holding side, back to the fix`;h=norm(h-dir*rate*dt);turned+=rate*dt;
         if((turned>=90&&passed(gFix(),-dir))||turned>400){phase='homing';prev=Math.hypot(x,y)}break;
