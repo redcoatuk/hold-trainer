@@ -43,7 +43,7 @@ jobs:
             jq -s '.[0]+.[1]' aps.json ap.json > tmp.json && mv tmp.json aps.json; sleep 1
           done < idlist.txt
           if [ "$(jq 'length' aps.json)" -gt 0 ]; then
-            jq -c '[.[]|{key:.icaoId,value:{name,elev,freqs,rwys:[(.runways//[])[]|{id,aln:.alignment}]}}]|from_entries' aps.json > airports.json
+            jq -c '[.[]|{key:.icaoId,value:{name,elev,owner,freqs,rwys:[(.runways//[])[]|{id,aln:.alignment}]}}]|from_entries' aps.json > airports.json
           fi
           rm -f aps.json ap.json idlist.txt
           n=$(jq '.stations|length' wx.json); echo "Stations: $n"; test "$n" -gt 20
