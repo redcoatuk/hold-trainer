@@ -48,8 +48,21 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 </style>
 <header>
   <div><h1>Hold entry trainer</h1><p>4-minute hold · rate one turns · 1-minute outbound</p></div>
-  <button id="refresh" aria-label="Refresh the app">↻ Refresh</button>
+  <div class="tools">
+    <div class="pconv" role="group" aria-label="Pressure converter">
+      <input id="hpa" type="number" inputmode="numeric" value="1013" aria-label="Hectopascals"><span>hPa =</span>
+      <input id="inhg" type="number" inputmode="decimal" step="0.01" value="29.92" aria-label="Inches of mercury"><span>inHg</span>
+    </div>
+    <button id="refresh" aria-label="Refresh the app">↻ Refresh</button>
+  </div>
 </header>
+<style>
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pconv{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:0 8px;min-height:44px;background:var(--card);font-size:13px;color:var(--mute)}
+.pconv input{width:4.2em;font:700 16px "B612 Mono",monospace;border:0;background:var(--bg);color:var(--ink);border-radius:6px;padding:6px 4px;text-align:center;-moz-appearance:textfield}
+.pconv input#inhg{width:4.6em}
+.pconv input::-webkit-outer-spin-button,.pconv input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+</style>
 <style>
 #upd{display:none;width:100%;margin:0 0 14px;background:var(--mag);color:#fff;border:0;font-weight:700}
 #upd.show{display:block}
@@ -179,7 +192,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.9';
+const APP_V='2026-12-10.10';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -451,6 +464,10 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){['hdg','tas','in
 run();
 {const box=$('wxBox');try{if(localStorage.getItem(KEY+'.wxOpen')==='0')box.open=false}catch(_){}
  box.addEventListener('toggle',()=>{try{localStorage.setItem(KEY+'.wxOpen',box.open?'1':'0')}catch(_){}})}
+{const hp=$("hpa"),ig=$("inhg"),K=29.92/1013;
+  hp.addEventListener('input',()=>{const v=parseFloat(hp.value);if(!isNaN(v))ig.value=(v*K).toFixed(2)});
+  ig.addEventListener('input',()=>{const v=parseFloat(ig.value);if(!isNaN(v))hp.value=Math.round(v/K)});
+  for(const el of[hp,ig]){el.addEventListener('focus',()=>{el.dataset.prev=el.value;el.value=''});el.addEventListener('blur',()=>{if(el.value.trim()==='')el.value=el.dataset.prev||''})}}
 $('refresh').onclick=hardReload;$('upd').onclick=hardReload;
 checkUpdate(true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate(true);if(wxCurrent)lookupWx()}});
