@@ -252,7 +252,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.19';
+const APP_V='2026-12-10.20';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -405,10 +405,24 @@ function buildAtis(st,ap,id){const o=parseMetar(st.rawOb||'');const nm=niceName(
     rwyNote:rw?'Runway chosen as the one most into wind.':'No runway data for this airfield, so no runway is given.'}}
 let playBtn=null;
 function setPlay(on,btn){if(btn)playBtn=btn;speaking=on;for(const b of document.querySelectorAll('.playbtn')){const me=on&&b===playBtn;b.textContent=me?'■ Stop':b.dataset.lbl;b.classList.toggle('on',me)}}
-function stopSpeech(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(_){}setPlay(false)}
+// Radio effect: band-limited hiss, random crackle and squelch bursts, played alongside the speech
+const RADIO={ctx:null,nodes:[],timer:null};
+function radioNoise(ctx){const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const src=ctx.createBufferSource();src.buffer=b;src.loop=true;return src}
+function radioChain(ctx,src,g){const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=400;
+  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1900;bp.Q.value=0.6;const gn=ctx.createGain();gn.gain.value=g;
+  src.connect(hp);hp.connect(bp);bp.connect(gn);gn.connect(ctx.destination);return gn}
+function radioStart(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=RADIO.ctx=RADIO.ctx||new AC();ctx.resume();radioStop(true);
+  const t=ctx.currentTime,hiss=radioNoise(ctx),hg=radioChain(ctx,hiss,0);hg.gain.setValueAtTime(0.32,t);hg.gain.exponentialRampToValueAtTime(0.045,t+0.25);hiss.start();
+  const cr=radioNoise(ctx),cg=radioChain(ctx,cr,0);cr.start();RADIO.nodes=[hiss,hg,cr,cg];
+  RADIO.timer=setInterval(()=>{if(Math.random()<0.45){const n=ctx.currentTime,a=0.12+Math.random()*0.35;cg.gain.setValueAtTime(a,n);cg.gain.exponentialRampToValueAtTime(0.0001,n+0.01+Math.random()*0.04)}},70)}catch(_){}}
+function radioStop(now){clearInterval(RADIO.timer);RADIO.timer=null;const ctx=RADIO.ctx,[hiss,hg,cr]=RADIO.nodes;RADIO.nodes=[];if(!ctx||!hiss)return;
+  try{const t=ctx.currentTime;if(now){hiss.stop();cr.stop();return}
+    hg.gain.cancelScheduledValues(t);hg.gain.setValueAtTime(0.3,t+0.05);hg.gain.exponentialRampToValueAtTime(0.0001,t+0.3);hiss.stop(t+0.32);cr.stop(t+0.05)}catch(_){}}
+function stopSpeech(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(_){}radioStop(true);setPlay(false)}
 function speak(txt){const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(txt);
   const vs=ss.getVoices(),v=vs.find(v=>/en.GB/i.test(v.lang)&&/Daniel|Arthur|Google UK English Male/i.test(v.name))||vs.find(v=>/en.GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));
-  if(v)u.voice=v;u.lang=v?v.lang:'en-GB';u.rate=0.9;u.pitch=0.5;u.onend=u.onerror=()=>setPlay(false);ss.speak(u);setPlay(true,arguments[1])}
+  if(v)u.voice=v;u.lang=v?v.lang:'en-GB';u.rate=0.9;u.pitch=0.5;u.onend=u.onerror=()=>{radioStop(false);setPlay(false)};radioStart();setTimeout(()=>ss.speak(u),350);setPlay(true,arguments[1])}
 if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
 async function lookupWx(){
   stopSpeech();atisNow=null;
