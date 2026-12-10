@@ -91,7 +91,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .cat{font:700 13px "B612 Mono",monospace;padding:3px 9px;border-radius:6px;color:#fff;border:1px solid transparent}
 .cat.VFR{background:#2e7d32}.cat.MVFR{background:#1565c0}.cat.IFR{background:#c62828}.cat.LIFR{background:#8e24aa}
 .cat.BLU{background:#1f5fd1}.cat.WHT{background:#fff;color:#111;border-color:#9aa3ad}.cat.GRN{background:#2e7d32}
-.cat.YLO1,.cat.YLO2{background:#f5d000;color:#111}.cat.AMB{background:#f08a00;color:#111}.cat.RED{background:#d32f2f}
+.cat.YLO1{background:#ffe14d;color:#111}.cat.YLO2{background:#e0b400;color:#111}.cat.AMB{background:#f08a00;color:#111}.cat.RED{background:#d32f2f}
 .wxsub{font-size:13px;color:var(--mute);margin:2px 0 8px}
 .wxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}
 .wxgrid b{font:700 18px "B612 Mono",monospace;display:block;white-space:nowrap}
@@ -198,7 +198,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.12';
+const APP_V='2026-12-10.13';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -313,7 +313,7 @@ function buildAtis(st,ap,id){const o=parseMetar(st.rawOb||'');const nm=niceName(
   if(o.temp){const tv=x=>x?(x[0]==='M'?-(+x.slice(1)):+x):null,T=tv(o.temp[0]),D=tv(o.temp[1]);
     add(`Temperature ${T}, dew point ${D??'not available'}`,`temperature ${tsp(T)}, dew point ${D==null?'not available':tsp(D)}`)}
   if(o.qnh)add(`QNH ${o.qnh} hectopascals`,`Q N H ${dig(o.qnh)} hectopascals`);
-  if(isMil(id,ap)){const cs=colourState(o);if(cs)add(`Colour state ${cs.name}`,`colour state ${cs.name}`)}
+  if(isMil(id,ap)){const cs=colourState(o);if(cs)add(`Colour state ${cs.name}`,`colour state ${cs.name.replace(' 1',' one').replace(' 2',' two')}`)}
   add(`Acknowledge information ${L} on first contact`,`acknowledge information ${Ls} on first contact`);
   const fq=ap&&ap.freqs?(ap.freqs.split(';').find(f=>/^ATIS,/.test(f))||'').split(',')[1]:'';
   return{letter:L,freq:fq||'',text:seg.map(x=>x[0]).join('. ')+'.',speech:seg.map(x=>x[1]).join('. ')+'.',
