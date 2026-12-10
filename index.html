@@ -96,6 +96,10 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .raw{font:13px/1.45 "B612 Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .raw small{display:block;font:11px "B612",sans-serif;color:var(--mute);margin-bottom:2px}
 #wxUse{width:100%;margin-top:10px}
+.atisRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.atisRow button:disabled{opacity:.45}
+#atisPlay.on{background:var(--mag);color:#fff;border-color:var(--mag)}
+.atisNote{font-size:12px;color:var(--mute);margin:6px 0 0}
 #wxMsg{font-size:14px;color:var(--mute);margin:8px 0 0}
 .wxbox>summary{list-style:none;display:block;cursor:pointer;font-weight:700;font-size:17px}
 .wxbox>summary::-webkit-details-marker{display:none}
@@ -192,7 +196,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.10';
+const APP_V='2026-12-10.11';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -213,7 +217,7 @@ function showWx(id,res){
   if(!st){$('wxMsg').textContent=`No METAR found for ${id}. Check the code; some airfields don't publish reports, or may be closed.`;return}
   wxCurrent=st;
   $('wxSum').textContent=`${id} ${st.wspd===0?'Calm':((st.wdir==='VRB'||st.wdir==null)?'VRB':String(st.wdir).padStart(3,'0'))+'/'+st.wspd}`;
-  const nm=(st.name||id).replace(/,\s*[A-Z]{2},\s*GB$/,'').replace(/,\s*GB$/,'').replace(/\s*\bArpt\b/g,'').replace(/[()]/g,'').replace(/\s{2,}/g,' ').trim();
+  const nm=niceName(st,id);
   const head=el('div','wxhead');head.append(el('span','wxname',nm));
   if(st.fltCat){const c=el('span','cat '+st.fltCat,st.fltCat);head.append(c)}
   out.append(head);
@@ -230,11 +234,84 @@ function showWx(id,res){
   const raw=(lab,txt)=>{const p=el('p','raw');p.append(el('small',null,lab),document.createTextNode(txt));return p};
   if(st.rawOb)out.append(raw('METAR',st.rawOb));
   out.append(raw('TAF',st.rawTaf?st.rawTaf.replace(/\s+(BECMG|TEMPO|FM\d{6}|PROB\d{2}(?: TEMPO)?)/g,'\n  $1'):'No TAF issued'));
+  if(st.rawOb){const row=el('div','atisRow'),prep=el('button',null,'Prep ATIS'),play=el('button',null,'▶ Play ATIS'),box=el('div');
+    play.id='atisPlay';play.disabled=true;row.append(prep,play);out.append(row,box);
+    prep.onclick=async()=>{stopSpeech();const ap=(await airports())[id];const a=buildAtis(st,ap,id);atisNow=a;box.innerHTML='';
+      const p=el('p','raw');p.append(el('small',null,`Practice ATIS · information ${a.letter}${a.freq?' · ATIS '+a.freq:''}`),document.createTextNode(a.text));box.append(p);
+      box.append(el('p','atisNote',`Made from the METAR for training. ${a.rwyNote} Not a real broadcast.`));
+      play.disabled=!window.speechSynthesis;if(!window.speechSynthesis)box.append(el('p','atisNote','Speech is not available in this browser.'))};
+    play.onclick=()=>{if(speaking){stopSpeech();return}if(atisNow)speak(atisNow.speech)};
+  }
   if(st.wspd>0&&!vrb){const b=el('button',null,`Use ${String(st.wdir).padStart(3,'0')}/${st.wspd} in the hold`);b.id='wxUse';
     b.onclick=()=>{$('wd').value=String(st.wdir).padStart(3,'0');$('ws').value=st.wspd;run();window.scrollTo({top:0,behavior:'smooth'})};out.append(b)}
   $('wxMsg').textContent='METAR wind is in degrees true; hold tracks are magnetic (UK variation is about 0–2° W). Training aid only — check official sources before flight.';
 }
+// ---- Practice ATIS ----
+let AP=null,atisNow=null,speaking=false;
+async function airports(){if(AP)return AP;try{const r=await fetch('airports.json?t='+Date.now(),{cache:'no-store'});AP=r.ok?await r.json():{}}catch(_){AP={}}return AP}
+function niceName(st,id){return (st.name||id).replace(/(\s*,\s*[A-Z]{0,3})+\s*$/,'').replace(/\//g,' ').replace(/\s*\bArpt\b/g,'').replace(/[()]/g,'').replace(/\s{2,}/g,' ').trim()}
+const PH=['Alfa','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November','Oscar','Papa','Quebec','Romeo','Sierra','Tango','Uniform','Victor','Whiskey','X-ray','Yankee','Zulu'];
+const PHS={Alfa:'Alpha',Juliett:'Juliet'};
+const DW=['zero','one','two','three','four','five','six','seven','eight','niner'];
+const dig=v=>String(v).split('').map(c=>c==='.'?'decimal':/\d/.test(c)?DW[+c]:c==='L'?' left':c==='R'?' right':c==='C'?' centre':c).join(' ').replace(/\s+/g,' ').trim();
+const hgt=ft=>{const th=Math.floor(ft/1000),hu=Math.round((ft%1000)/100);return [th?dig(th)+' thousand':'',hu?DW[hu]+' hundred':''].filter(Boolean).join(' ')||'zero'};
+const tsp=n=>n<0?'minus '+dig(-n):dig(n);
+const WXW={DZ:'drizzle',RA:'rain',SN:'snow',SG:'snow grains',PL:'ice pellets',GR:'hail',GS:'small hail',UP:'precipitation',BR:'mist',FG:'fog',FU:'smoke',VA:'volcanic ash',DU:'dust',SA:'sand',HZ:'haze',SQ:'squalls',FC:'funnel cloud',SS:'sandstorm',DS:'duststorm',PO:'dust whirls',MI:'shallow',PR:'partial',BC:'patches of',DR:'drifting',BL:'blowing',FZ:'freezing'};
+function wxWords(w){let s=w,int='',vc=false;if(s[0]==='-'){int='light ';s=s.slice(1)}else if(s[0]==='+'){int='heavy ';s=s.slice(1)}
+  if(s.startsWith('VC')){vc=true;s=s.slice(2)}let ts=false,sh=false;const parts=[];
+  for(const c of s.match(/.{2}/g)||[]){if(c==='TS')ts=true;else if(c==='SH')sh=true;else parts.push(WXW[c]||c)}
+  let p=parts.join(' ');if(sh)p=(p?p+' ':'')+'showers';p=(int+p).trim();if(ts)p='thunderstorm'+(p?' with '+p:'');if(vc)p+=' in the vicinity';return p}
+function parseMetar(raw){const o={wx:[],cloud:[]};
+  for(const w of raw.replace(/=$/,'').split(/\s+/)){let m;
+    if(/^(NOSIG|TEMPO|BECMG)$/.test(w)||/^RE[A-Z]/.test(w))break;
+    if(m=w.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/))o.wind={dir:m[1],spd:+m[2],gust:m[3]?+m[3]:null};
+    else if(m=w.match(/^(\d{3})V(\d{3})$/))o.vary=[m[1],m[2]];
+    else if(w==='CAVOK')o.cavok=true;
+    else if(/^\d{4}$/.test(w)&&o.vis==null&&o.wind)o.vis=+w;
+    else if(m=w.match(/^(FEW|SCT|BKN|OVC)(\d{3}|\/\/\/)(CB|TCU)?/))o.cloud.push({c:m[1],h:m[2]==='///'?null:+m[2]*100,t:m[3]||null});
+    else if(m=w.match(/^VV(\d{3})/))o.vv=+m[1]*100;
+    else if(/^(NSC|NCD|SKC|CLR)$/.test(w))o.nsc=w;
+    else if(m=w.match(/^(M?\d{2})\/(M?\d{2})?$/))o.temp=[m[1],m[2]];
+    else if(m=w.match(/^Q(\d{4})$/))o.qnh=m[1];
+    else if(w.length>=2&&/[A-Z]{2}/.test(w)&&/^(\+|-)?(VC)?(MI|PR|BC|DR|BL|SH|TS|FZ)?(DZ|RA|SN|SG|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PO|SQ|FC|SS|DS)*$/.test(w))o.wx.push(w);
+  }return o}
+function pickRunway(ap,wind){if(!ap||!ap.rwys)return null;const ends=[];
+  for(const r of ap.rwys){if(!r.id||!r.id.includes('/'))continue;const[a,b]=r.id.split('/');let h=parseFloat(r.aln);if(isNaN(h))h=parseInt(a)*10;if(isNaN(h))continue;ends.push({id:a,h},{id:b,h:h+180})}
+  if(!ends.length)return null;if(!wind||wind.dir==='VRB'||!wind.spd)return ends[0].id;
+  return ends.reduce((b,e)=>Math.cos(rad(+wind.dir-e.h))>Math.cos(rad(+wind.dir-b.h))?e:b).id}
+function buildAtis(st,ap,id){const o=parseMetar(st.rawOb||'');const nm=niceName(st,id);
+  const obs=new Date(st.obsTime*1000),hhmm=String(obs.getUTCHours()).padStart(2,'0')+String(obs.getUTCMinutes()).padStart(2,'0');
+  const L=PH[Math.floor(st.obsTime/1800)%26],Ls=PHS[L]||L,seg=[],add=(d,sp)=>seg.push([d,sp??d]);
+  add(`This is ${nm} information ${L}`,`This is ${nm} information ${Ls}`);add(`Time ${hhmm}`,`time ${dig(hhmm)}`);
+  const rw=pickRunway(ap,o.wind);if(rw)add(`Runway in use ${rw}`,`runway in use ${dig(rw)}`);
+  if(o.wind){const w=o.wind;if(!w.spd)add('Surface wind calm');
+    else if(w.dir==='VRB')add(`Surface wind variable ${w.spd} knots`,`surface wind variable, ${dig(w.spd)} knots`);
+    else add(`Surface wind ${w.dir} degrees ${w.spd} knots${w.gust?', maximum '+w.gust+' knots':''}`,`surface wind ${dig(w.dir)} degrees, ${dig(w.spd)} knots${w.gust?', maximum '+dig(w.gust)+' knots':''}`);
+    if(o.vary)add(`Varying between ${o.vary[0]} and ${o.vary[1]} degrees`,`varying between ${dig(o.vary[0])} and ${dig(o.vary[1])} degrees`)}
+  if(o.cavok)add('CAVOK','cav okay');
+  else{if(o.vis!=null){const v=o.vis;if(v>=9999)add('Visibility 10 kilometres or more','visibility one zero kilometres or more');
+      else if(v>=5000)add(`Visibility ${Math.floor(v/1000)} kilometres`,`visibility ${dig(Math.floor(v/1000))} kilometres`);
+      else add(`Visibility ${v} metres`,`visibility ${hgt(v)} metres`)}
+    o.wx.forEach(w=>{const t=wxWords(w);if(t)add(t[0].toUpperCase()+t.slice(1),t)});
+    const cl=(c,sp)=>`${{FEW:'few',SCT:'scattered',BKN:'broken',OVC:'overcast'}[c.c]}${c.t==='CB'?' cumulonimbus':c.t==='TCU'?' towering cumulus':''}${c.h==null?'':' '+(sp?hgt(c.h):c.h)+' feet'}`;
+    if(o.vv!=null)add(`Sky obscured, vertical visibility ${o.vv} feet`,`sky obscured, vertical visibility ${hgt(o.vv)} feet`);
+    else if(o.cloud.length)add('Cloud '+o.cloud.map(c=>cl(c,0)).join(', '),'cloud '+o.cloud.map(c=>cl(c,1)).join(', '));
+    else if(o.nsc)add(o.nsc==='NCD'?'No cloud detected':'No significant cloud')}
+  if(o.temp){const tv=x=>x?(x[0]==='M'?-(+x.slice(1)):+x):null,T=tv(o.temp[0]),D=tv(o.temp[1]);
+    add(`Temperature ${T}, dew point ${D??'not available'}`,`temperature ${tsp(T)}, dew point ${D==null?'not available':tsp(D)}`)}
+  if(o.qnh)add(`QNH ${o.qnh} hectopascals`,`Q N H ${dig(o.qnh)} hectopascals`);
+  add(`Acknowledge information ${L} on first contact`,`acknowledge information ${Ls} on first contact`);
+  const fq=ap&&ap.freqs?(ap.freqs.split(';').find(f=>/^ATIS,/.test(f))||'').split(',')[1]:'';
+  return{letter:L,freq:fq||'',text:seg.map(x=>x[0]).join('. ')+'.',speech:seg.map(x=>x[1]).join('. ')+'.',
+    rwyNote:rw?'Runway chosen as the one most into wind.':'No runway data for this airfield, so no runway is given.'}}
+function setPlay(on){speaking=on;const b=document.getElementById('atisPlay');if(b){b.textContent=on?'■ Stop':'▶ Play ATIS';b.classList.toggle('on',on)}}
+function stopSpeech(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(_){}setPlay(false)}
+function speak(txt){const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(txt);
+  const vs=ss.getVoices(),v=vs.find(v=>/en.GB/i.test(v.lang)&&/Daniel|Arthur|Google UK English Male/i.test(v.name))||vs.find(v=>/en.GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));
+  if(v)u.voice=v;u.lang=v?v.lang:'en-GB';u.rate=0.9;u.pitch=0.5;u.onend=u.onerror=()=>setPlay(false);ss.speak(u);setPlay(true)}
+if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
 async function lookupWx(){
+  stopSpeech();atisNow=null;
   const id=$('icao').value.trim().toUpperCase();$('icao').value=id;
   if(!/^[A-Z]{4}$/.test(id)){$('wxMsg').textContent='Enter a 4-letter ICAO code, e.g. EGVP.';return}
   $('wxMsg').textContent='Fetching…';$('wxOut').innerHTML='';

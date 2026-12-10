@@ -33,10 +33,23 @@ jobs:
           jq -c --arg t "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
             '{fetched:$t, stations:( unique_by(.icaoId) | map({id:.icaoId, name, obsTime, rawOb, rawTaf, wdir, wspd, wgst, visib, temp, dewp, altim, fltCat}) )}' all.json > wx.json
           rm -f all.json tile.json
+          # Airfield details (runways, ATIS frequency) for the practice ATIS
+          jq -r '.stations[].id' wx.json | xargs -n 30 | tr ' ' ',' > idlist.txt
+          echo '[]' > aps.json
+          while read ids; do
+            curl -fsS --retry 3 --retry-delay 5 -A "redcoatuk-hold-trainer (github.com/redcoatuk/hold-trainer)" \
+              "https://aviationweather.gov/api/data/airport?ids=${ids}&format=json" -o ap.json || echo '[]' > ap.json
+            [ -s ap.json ] || echo '[]' > ap.json
+            jq -s '.[0]+.[1]' aps.json ap.json > tmp.json && mv tmp.json aps.json; sleep 1
+          done < idlist.txt
+          if [ "$(jq 'length' aps.json)" -gt 0 ]; then
+            jq -c '[.[]|{key:.icaoId,value:{name,elev,freqs,rwys:[(.runways//[])[]|{id,aln:.alignment}]}}]|from_entries' aps.json > airports.json
+          fi
+          rm -f aps.json ap.json idlist.txt
           n=$(jq '.stations|length' wx.json); echo "Stations: $n"; test "$n" -gt 20
       - name: Commit if changed
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add wx.json
+          git add wx.json airports.json 2>/dev/null || git add wx.json
           git diff --cached --quiet || (git commit -m "Update UK METAR/TAF" && git push)
