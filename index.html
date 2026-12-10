@@ -252,7 +252,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.18';
+const APP_V='2026-12-10.19';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -307,12 +307,16 @@ function showWx(id,res){
 }
 // ---- Short ATIS (station-specific) ----
 const SHORT={EGVP:{name:'Wallop',msgs:['Porton transit area open','Porton transit area closed','']}};
+// Local runway lists for airfields missing from the database (heading = designator x 10)
+const RWY_LOCAL={EGVP:['08','26','17','35','HALS 04','HALS 22']};
+const rwySpeak=r=>/^HALS/i.test(r)?'HALS '+dig(r.replace(/\D/g,'')):dig(r);
 function shortAtisPanel(id,st){const cfg=SHORT[id],wrap=el('div','short');wrap.append(el('h4',null,'Short ATIS'));
   const get=(k,d)=>{try{return localStorage.getItem(KEY+'.short.'+id+'.'+k)??d}catch(_){return d}},put=(k,v)=>{try{localStorage.setItem(KEY+'.short.'+id+'.'+k,v)}catch(_){}};
-  const o=parseMetar(st.rawOb||''),auto=pickRunway((AP||{})[id],o.wind);
+  const o=parseMetar(st.rawOb||''),auto=pickRunway((AP||{})[id],o.wind,id);
   const rwL=el('label',null,'Runway in use'),rw=el('select');
-  rw.append(new Option('— select —',''));for(let i=1;i<=36;i++){const d=String(i).padStart(2,'0');rw.append(new Option(d,d))}
-  rw.value=get('rwy',auto||'');rwL.append(rw);rw.onchange=()=>put('rwy',rw.value);
+  const list=RWY_LOCAL[id]||Array.from({length:36},(_,i)=>String(i+1).padStart(2,'0'));
+  for(const r of list)rw.append(new Option(r+(r===auto?'  (most into wind)':''),r));
+  rw.value=auto||list[0];rwL.append(rw);
   const msL=el('div','lbl','Message'),seg=el('div','seg msg');let msgVal=get('msg',cfg.msgs[0]);if(!cfg.msgs.includes(msgVal))msgVal=cfg.msgs[0];
   const ms={get value(){return msgVal}};
   for(const m of cfg.msgs){const b=el('button',null,m||'No message');b.type='button';b.setAttribute('aria-pressed',m===msgVal);
@@ -322,7 +326,7 @@ function shortAtisPanel(id,st){const cfg=SHORT[id],wrap=el('div','short');wrap.a
   const box=el('div');let sp='';
   prep.onclick=()=>{stopSpeech();const L=PH[Math.floor(st.obsTime/1800)%26],Ls=PHS[L]||L,cs=colourState(o),r=rw.value.trim().toUpperCase(),m=ms.value.trim().replace(/\.$/,'');
     const parts=[[`${cfg.name} information ${L}`,`${cfg.name} information ${Ls}`]];
-    parts.push(r?[`Runway ${r}`,`runway ${dig(r)}`]:['Runway not set','runway not set']);
+    parts.push(r?[`Runway ${r}`,`runway ${rwySpeak(r)}`]:['Runway not set','runway not set']);
     if(cs)parts.push([`Colour state ${cs.name}`,`colour state ${cs.name.replace(' 1',' one').replace(' 2',' two')}`]);
     if(m)parts.push([m,m]);parts.push([`${cfg.name} information ${L}`,`${cfg.name} information ${Ls}`]);
     box.innerHTML='';const p=el('p','raw');p.append(el('small',null,`Short ATIS · information ${L}`),document.createTextNode(parts.map(x=>x[0]).join('. ')+'.'));box.append(p);
@@ -367,7 +371,9 @@ function colourState(o){if(!o.wind&&!o.cloud.length&&o.vis==null&&!o.cavok)retur
   if(o.vv!=null)base=o.vv;else for(const c of o.cloud)if(c.c!=='FEW'&&c.h!=null)base=Math.min(base,c.h);
   const hit=CS.find(([, ,b,v])=>base>=b&&vis>=v);const r=hit||['RED','Red'];
   return{code:r[0],name:r[1],why:`Cloud base ${base===Infinity?'none (SCT or more)':base+' ft'}, visibility ${vis===Infinity?'not reported':vis>=9999?'10 km+':vis+' m'}`}}
-function pickRunway(ap,wind){if(!ap||!ap.rwys)return null;const ends=[];
+function pickRunway(ap,wind,id){const loc=RWY_LOCAL[id];
+  if(loc){const main=loc.filter(r=>/^\d/.test(r));if(!wind||wind.dir==='VRB'||!wind.spd)return main[0];return main.reduce((b,r)=>{const h=parseInt(r.replace(/\D/g,''))*10,hb=parseInt(b.replace(/\D/g,''))*10;return Math.cos(rad(+wind.dir-h))>Math.cos(rad(+wind.dir-hb))?r:b})}
+  if(!ap||!ap.rwys)return null;const ends=[];
   for(const r of ap.rwys){if(!r.id||!r.id.includes('/'))continue;const[a,b]=r.id.split('/');let h=parseFloat(r.aln);if(isNaN(h))h=parseInt(a)*10;if(isNaN(h))continue;ends.push({id:a,h},{id:b,h:h+180})}
   if(!ends.length)return null;if(!wind||wind.dir==='VRB'||!wind.spd)return ends[0].id;
   return ends.reduce((b,e)=>Math.cos(rad(+wind.dir-e.h))>Math.cos(rad(+wind.dir-b.h))?e:b).id}
@@ -375,7 +381,7 @@ function buildAtis(st,ap,id){const o=parseMetar(st.rawOb||'');const nm=niceName(
   const obs=new Date(st.obsTime*1000),hhmm=String(obs.getUTCHours()).padStart(2,'0')+String(obs.getUTCMinutes()).padStart(2,'0');
   const L=PH[Math.floor(st.obsTime/1800)%26],Ls=PHS[L]||L,seg=[],add=(d,sp)=>seg.push([d,sp??d]);
   add(`This is ${nm} information ${L}`,`This is ${nm} information ${Ls}`);add(`Time ${hhmm}`,`time ${dig(hhmm)}`);
-  const rw=pickRunway(ap,o.wind);if(rw)add(`Runway in use ${rw}`,`runway in use ${dig(rw)}`);
+  const rw=pickRunway(ap,o.wind,id);if(rw)add(`Runway in use ${rw}`,`runway in use ${rwySpeak(rw)}`);
   if(o.wind){const w=o.wind;if(!w.spd)add('Surface wind calm');
     else if(w.dir==='VRB')add(`Surface wind variable ${w.spd} knots`,`surface wind variable, ${dig(w.spd)} knots`);
     else add(`Surface wind ${w.dir} degrees ${w.spd} knots${w.gust?', maximum '+w.gust+' knots':''}`,`surface wind ${dig(w.dir)} degrees, ${dig(w.spd)} knots${w.gust?', maximum '+dig(w.gust)+' knots':''}`);
