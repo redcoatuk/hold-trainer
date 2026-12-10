@@ -18,5 +18,78 @@
         "mhz": 109.3
       }
     ]
+  },
+  "EGVO": {
+    "_source": "Jeppesen 11-1 RADAR ILS DME or LOC DME Rwy 27, 27 Nov 26",
+    "replace": true,
+    "add": [
+      {
+        "cat": "ATIS",
+        "mhz": 370.75,
+        "desc": "ATIS"
+      },
+      {
+        "cat": "Ground",
+        "mhz": 267.4,
+        "desc": "Ground"
+      },
+      {
+        "cat": "Tower",
+        "mhz": 119.23,
+        "desc": "Odiham Tower"
+      },
+      {
+        "cat": "Tower",
+        "mhz": 339.825,
+        "desc": "Odiham Tower"
+      },
+      {
+        "cat": "Approach",
+        "mhz": 131.305,
+        "desc": "Southern Mil"
+      },
+      {
+        "cat": "Approach",
+        "mhz": 313.375,
+        "desc": "Southern Mil"
+      },
+      {
+        "cat": "Approach",
+        "mhz": 275.45,
+        "desc": "Southern Mil"
+      },
+      {
+        "cat": "Approach",
+        "mhz": 134.035,
+        "desc": "Southern Mil (chart note 2)"
+      },
+      {
+        "cat": "Approach",
+        "mhz": 245.625,
+        "desc": "Southern Mil (chart note 2)"
+      },
+      {
+        "cat": "Talkdown",
+        "mhz": 123.3,
+        "desc": "Odiham Talkdown"
+      },
+      {
+        "cat": "Talkdown",
+        "mhz": 131.305,
+        "desc": "Odiham Talkdown"
+      },
+      {
+        "cat": "Talkdown",
+        "mhz": 232.975,
+        "desc": "Odiham Talkdown"
+      }
+    ],
+    "ils": [
+      {
+        "rwy": "27",
+        "ident": "IODH",
+        "mhz": 109.55
+      }
+    ]
   }
 }
