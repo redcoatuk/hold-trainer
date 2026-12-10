@@ -179,7 +179,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.6';
+const APP_V='2026-12-10.7';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -259,7 +259,7 @@ function simulate(p,res){
   for(let s=-90;s<0;s+=2)pts.push({x:-Math.sin(rad(p.hdg))*v*-s,y:-Math.cos(rad(p.hdg))*v*-s,t:s,h:p.hdg,ph:'Approaching the fix',seg:0});
   let x=0,y=0,h=p.hdg,t=0,seg=1,phase,tgt,tdir,turned=0,timer=0,timing=false,legStart=0,prev=0,inbTime=null;
   const ahead=()=>x*ux+y*uy, xt=()=>x*uy-y*ux;
-  const gIn=()=>norm(p.inb+wca(p.inb)-clamp(xt()*60,-45,45));
+  const gIn=()=>norm(p.inb+wca(p.inb)-clamp(xt()*45,-40,40));
   const gFix=()=>{const b=norm(deg(Math.atan2(-x,-y)));return norm(b+wca(b))};
   const turnTo=(g,d)=>{const rem=d>0?norm(g-h):norm(h-g);if(rem<=rate*dt||rem>359.5){h=norm(g);return true}h=norm(h+d*rate*dt);return false};
   const steer=g=>{const dd=sdiff(g,h);h=Math.abs(dd)<=rate*dt?norm(g):norm(h+Math.sign(dd)*rate*dt)};
@@ -283,8 +283,16 @@ function simulate(p,res){
       case 'outLeg':if(!timing&&ahead()<=0){timing=true;timer=0;marks.push([x,y,pts.length])}
         lbl=timing?`Outbound ${T(timer)} / ${T(res.tSec)}`:'Outbound, start timing when abeam the fix';
         if(timing){timer+=dt;if(timer>=res.tSec){phase='inTurn';turned=0;marks.push([x,y,pts.length])}}break;
-      case 'inTurn':lbl=`Turn ${sideW} to intercept inbound ${H(p.inb)}`;h=norm(h+dir*rate*dt);turned+=rate*dt;
-        if((turned>=90&&passed(gIn(),dir))||turned>400){phase='inLeg';legStart=t}break;
+      case 'inTurn':{
+        // Pick the gentlest turn (rate one up to rate two) that rolls out on, not through, the inbound track
+        const tgtH=norm(p.inb+wca(p.inb)), phi=dir>0?norm(tgtH-h):norm(h-tgtH);
+        const wl=(wx*uy-wy*ux)*3600; let R=rate;
+        if(turned>=45&&phi<200){for(R=rate;R<=2*rate;R+=0.25){const rr=v/rad(R),cb=h+90*dir;
+          const ec=(x+rr*Math.sin(rad(cb)))*uy-(y+rr*Math.cos(rad(cb)))*ux;
+          const ef=ec-dir*rr+wl*(phi/R)/3600;if(dir*ef>=-0.005)break}R=Math.min(R,2*rate)}
+        lbl=`Turn ${sideW} to intercept inbound ${H(p.inb)}${R>rate+0.1?' (tightening the turn)':''}`;
+        h=norm(h+dir*R*dt);turned+=R*dt;
+        if((turned>=90&&passed(gIn(),dir))||turned>400){phase='inLeg';legStart=t}break;}
       case 'inLeg':lbl=`Inbound ${T(t-legStart)}, heading ≈ ${H(res.inHdg)}`;steer(gIn());break;
     }
     x+=(v*Math.sin(rad(h))+wx)*dt;y+=(v*Math.cos(rad(h))+wy)*dt;t+=dt;
