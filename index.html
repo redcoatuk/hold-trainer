@@ -84,15 +84,16 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .raw small{display:block;font:11px "B612",sans-serif;color:var(--mute);margin-bottom:2px}
 #wxUse{width:100%;margin-top:10px}
 #wxMsg{font-size:14px;color:var(--mute);margin:8px 0 0}
-.wxbox>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;cursor:pointer;font-weight:700;font-size:17px}
+.wxbox>summary{list-style:none;display:block;cursor:pointer;font-weight:700;font-size:17px}
 .wxbox>summary::-webkit-details-marker{display:none}
-.wxbox>summary::after{content:'▾';font-size:18px;color:var(--mute);transition:transform .2s}
-.wxbox:not([open])>summary::after{transform:rotate(-90deg)}
+.sumrow{display:flex;align-items:center;gap:10px;min-height:44px}
+.chev{font-size:18px;color:var(--mute);transition:transform .2s;display:inline-block}
+.wxbox:not([open]) .chev{transform:rotate(-90deg)}
 #wxSum{margin-left:auto;font-size:14px;font-weight:400;color:var(--mute)}
 .wxbox[open] #wxSum{display:none}
 </style>
 <details class="card wxbox" id="wxBox" open>
-  <summary><span>Airfield weather</span><span id="wxSum" class="mono"></span></summary>
+  <summary><div class="sumrow"><span>Airfield weather</span><span id="wxSum" class="mono"></span><span class="chev" aria-hidden="true">▾</span></div></summary>
   <label for="icao" style="font-size:13px;color:var(--mute);display:block;margin-top:6px">ICAO code</label>
   <form class="wxq" id="wxForm"><input id="icao" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="EGVP" aria-label="ICAO code"><button type="submit">Get METAR / TAF</button></form>
   <div id="wxOut"></div>
@@ -178,10 +179,12 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.5';
+const APP_V='2026-12-10.6';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
-async function checkUpdate(){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
-  $('upd').classList.toggle('show',j.v&&j.v!==APP_V)}catch(_){}}
+async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
+  // On opening, load the new version straight away (once per version, so a slow server cache can't cause a loop)
+  if(old&&auto){let done=null;try{done=sessionStorage.getItem('htAuto')}catch(_){}if(done!==j.v){try{sessionStorage.setItem('htAuto',j.v)}catch(_){}hardReload()}}}catch(_){}}
 // ---- Airfield weather ----
 const wxLive=id=>`https://aviationweather.gov/api/data/metar?ids=${id}&format=json&taf=true`;
 let wxCurrent=null;
@@ -434,8 +437,8 @@ run();
 {const box=$('wxBox');try{if(localStorage.getItem(KEY+'.wxOpen')==='0')box.open=false}catch(_){}
  box.addEventListener('toggle',()=>{try{localStorage.setItem(KEY+'.wxOpen',box.open?'1':'0')}catch(_){}})}
 $('refresh').onclick=hardReload;$('upd').onclick=hardReload;
-checkUpdate();
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate();if(wxCurrent)lookupWx()}});
+checkUpdate(true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate(true);if(wxCurrent)lookupWx()}});
 $('wxForm').addEventListener('submit',e=>{e.preventDefault();$('icao').blur();lookupWx()});
 {const ic=$('icao');ic.addEventListener('focus',()=>{ic.dataset.prev=ic.value;ic.value=''});ic.addEventListener('blur',()=>{if(!ic.value.trim())ic.value=ic.dataset.prev||''});
  try{const s=localStorage.getItem(KEY+'.icao');if(s)ic.value=s}catch(_){}}
