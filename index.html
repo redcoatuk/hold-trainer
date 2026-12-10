@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hold Trainer">
+<title>Hold entry trainer</title>
+<meta name="claude:search" content="A hold entry trainer for instrument flying students. Enter aircraft heading, airspeed, the hold's inbound track and the wind, and it shows the entry type (direct, offset or parallel), outbound heading with triple drift, outbound track with double drift and wind-adjusted outbound time. A chart-style diagram draws the hold, entry sectors and an animated simulated flight path.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clear, instructional, calm like a briefing card
+   IDEA: an instrument approach plate — paper, black ink, magenta for the track to fly
+   PICTURE: the hold drawn as on a chart, with sectors and the simulated path animating
+   COLOUR and TYPE: chart paper white, ink black, aviation magenta accent, cyan for holding; B612 (Airbus cockpit face)
+   LAYOUT: inputs then the plate and answers; two columns above 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ee,#0d1117);--card:light-dark(#ffffff,#161b22);--ink:light-dark(#141414,#e8eaed);--mute:light-dark(#5d6168,#9aa3ad);--line:light-dark(#d9d7cf,#2a313a);--mag:light-dark(#b5179e,#ff5fd7);--hold:light-dark(#0b7fa8,#3cc8f0);--app:light-dark(#141414,#e8eaed);--warn:light-dark(#a44a00,#ffb15c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "B612",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.mono{font-family:"B612 Mono",ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+button{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<style>
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}.right{grid-row:span 2}}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.inputs label{display:block;font-size:13px;color:var(--mute)}
+.inputs input{width:100%;font:700 20px "B612 Mono",monospace;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.seg{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1}
+#err{grid-column:1/-1;color:var(--warn);font-size:14px;margin:0}
+</style>
+<header>
+  <div><h1>Hold entry trainer</h1><p>4-minute hold · rate one turns · 1-minute outbound</p></div>
+</header>
+<div class="grid">
+<section class="card" aria-label="Inputs">
+  <div class="inputs">
+    <label>Aircraft heading (°)<input id="hdg" type="number" inputmode="numeric" min="0" max="360" value="270"></label>
+    <label>Airspeed (kt TAS)<input id="tas" type="number" inputmode="numeric" min="40" max="250" value="100"></label>
+    <label>Hold inbound track (°)<input id="inb" type="number" inputmode="numeric" min="0" max="360" value="360"></label>
+    <div></div>
+    <label>Wind direction (°)<input id="wd" type="number" inputmode="numeric" min="0" max="360" value="060"></label>
+    <label>Wind speed (kt)<input id="ws" type="number" inputmode="numeric" min="0" max="100" value="20"></label>
+    <div class="seg" role="group" aria-label="Turn direction"><button id="rh" aria-pressed="true">Right-hand hold</button><button id="lh" aria-pressed="false">Left-hand hold</button></div>
+    <div class="acts"><button id="rand">New random scenario</button><button id="quiz" aria-pressed="false">Hide answers</button></div>
+    <p id="err" role="alert"></p>
+  </div>
+</section>
+
+<style>
+.right{display:flex;flex-direction:column;gap:14px}
+.entry{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.badge{font-weight:700;font-size:clamp(24px,5vw,32px);line-height:1.05;color:var(--mag)}
+.entry p{margin:0;color:var(--ink);font-size:15px;flex:1 1 260px}
+.note{color:var(--warn);font-size:14px;margin:8px 0 0}
+.view{margin-bottom:10px}
+.fig{position:relative;aspect-ratio:1/1;max-height:72vh;width:100%;margin-inline:auto}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.ctrl input[type=range]{flex:1 1 140px;accent-color:var(--mag);min-height:44px}
+#phase{font-size:14px;color:var(--mute);margin:6px 0 0;min-height:1.5em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.hidden .ans{filter:blur(9px);user-select:none}
+.reveal{display:none}
+.hidden .reveal{display:block;position:absolute;inset:0;z-index:2;background:transparent;border:0;font-weight:700;color:var(--mag)}
+.cover{position:relative}
+</style>
+<div class="right">
+<section class="card cover" aria-label="Entry">
+  <button class="reveal" data-r>Tap to reveal the answer</button>
+  <div class="ans">
+    <div class="entry"><div class="badge" id="entry">—</div><p id="entryTxt"></p></div>
+    <p class="note" id="near"></p>
+  </div>
+</section>
+<section class="card cover" aria-label="Hold diagram">
+  <button class="reveal" data-r>Tap to reveal the flight path</button>
+  <div class="ans">
+    <div class="fig"><svg id="plot" viewBox="0 0 360 360" role="img" aria-label="Hold diagram with entry and holding tracks"></svg></div>
+    <div class="seg view" role="radiogroup" aria-label="Entry sectors"><button id="sOn" role="radio" aria-pressed="true" aria-checked="true">Sectors on</button><button id="sOff" role="radio" aria-pressed="false" aria-checked="false">Sectors off</button></div>
+    <div class="seg view" role="radiogroup" aria-label="Diagram orientation"><button id="vN" role="radio" aria-pressed="true" aria-checked="true">North up</button><button id="vH" role="radio" aria-pressed="false" aria-checked="false">Aircraft heading up</button></div>
+    <div class="ctrl"><button id="play">▶ Play</button><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Timeline"></div>
+    <p id="phase" class="mono"></p>
+    <div class="legend"><span><i style="border-color:var(--app)"></i>Approach</span><span><i style="border-color:var(--mag)"></i>Entry</span><span><i style="border-color:var(--hold)"></i>First hold (with corrections)</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>Still-air hold</span><span><i style="border-color:var(--ink);border-top-style:dotted"></i>Abeam the fix</span></div>
+  </div>
+</section>
+</div>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.res div{border-top:1px solid var(--line);padding-top:8px}
+.res b{display:block;font:700 clamp(24px,6vw,30px)/1.1 "B612 Mono",monospace;white-space:nowrap}
+.res span{font-size:13px;color:var(--mute);display:block}
+.res .k{font-size:13px;color:var(--ink)}
+.res .hl b{color:var(--mag)}
+details{margin-top:14px;font-size:14px;color:var(--mute)}
+summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items:center}
+details li{margin-bottom:4px}
+</style>
+<section class="card cover" aria-label="Numbers">
+  <button class="reveal" data-r>Tap to reveal the numbers</button>
+  <div class="ans">
+    <div class="res" id="res"></div>
+    <details><summary>How it's worked out</summary><ul>
+      <li>Entry sectors as ICAO: a 70° line through the fix on the holding side splits parallel (110°), offset (70°) and direct (180°), with ±5° flexibility at the boundaries.</li>
+      <li>Drift (1-in-60): max drift = wind speed × 60 ÷ TAS; drift = max drift × sine of the wind angle to the inbound track.</li>
+      <li>Outbound heading = outbound track corrected into wind by 3× drift. With 1× drift then acting, the track made good outbound is 2× drift off the reciprocal.</li>
+      <li>Outbound time accounts for the along-track wind in both rate one turns (1 min each). Timing starts abeam the fix or wings level, whichever is later. Target is a 1-minute inbound leg.</li>
+      <li>The diagram flies your numbers in a simulation with real wind and checks the inbound leg time. Offset entry: 30° offset for 1 min. Parallel entry: 1 min, then back to the fix. The approach is drawn along the heading.</li>
+      <li>This is a training aid, not for operational use.</li>
+    </ul></details>
+  </div>
+</section>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const norm=a=>((a%360)+360)%360;
+const sdiff=(a,b)=>{const d=norm(a-b);return d>180?d-360:d};
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
+const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
+const KEY='holdTrainer.v1';
+
+function read(){
+  const v=id=>parseFloat($(id).value);
+  return {hdg:norm(v('hdg')),tas:v('tas'),inb:norm(v('inb')),wd:norm(v('wd')),ws:v('ws'),right};
+}
+
+function compute(p){
+  const out=norm(p.inb+180), dir=p.right?1:-1;
+  const rel=norm(p.hdg-p.inb), r=p.right?rel:norm(-rel);
+  const entry=(r>110&&r<180)?'offset':(r>=180&&r<290)?'parallel':'direct';
+  const names={110:['direct','offset'],180:['offset','parallel'],290:['parallel','direct']};
+  const nb=[110,180,290].find(b=>Math.abs(sdiff(r,b))<=5);
+  const ang=rad(p.wd-p.inb), xw=p.ws*Math.sin(ang), hw=p.ws*Math.cos(ang);
+  const maxDrift=p.ws*60/p.tas, d=Math.round(maxDrift*Math.sin(ang));
+  const along=Math.sqrt(Math.max(p.tas**2-xw**2,0)), gsIn=along-hw, gsOut=along+hw;
+  const tMin=hw>0?(gsIn-2*hw)/gsOut:(gsIn-hw)/gsOut;
+  let tSec=Math.round(tMin*60), warn='';
+  if(tSec<15){warn='Headwind inbound is too strong for a 1-minute inbound leg; outbound time set to the minimum of 0:15.';tSec=15}
+  return {out,dir,rel,r,entry,near:nb?names[nb]:null,xw,hw,maxDrift,d,gsIn,gsOut,tSec,warn,
+    inHdg:norm(p.inb+d),outHdg:norm(out-3*d),outTrk:norm(out-2*d),offTrk:norm(out-30*dir)};
+}
+
+function simulate(p,res){
+  const dt=0.5,rate=3,dir=res.dir,v=p.tas/3600;
+  const wx=-p.ws*Math.sin(rad(p.wd))/3600, wy=-p.ws*Math.cos(rad(p.wd))/3600;
+  const ux=Math.sin(rad(p.inb)), uy=Math.cos(rad(p.inb));
+  const wca=trk=>deg(Math.asin(clamp(p.ws*Math.sin(rad(p.wd-trk))/p.tas,-1,1)));
+  const pts=[], marks=[];
+  for(let s=-90;s<0;s+=2)pts.push({x:-Math.sin(rad(p.hdg))*v*-s,y:-Math.cos(rad(p.hdg))*v*-s,t:s,h:p.hdg,ph:'Approaching the fix',seg:0});
+  let x=0,y=0,h=p.hdg,t=0,seg=1,phase,tgt,tdir,turned=0,timer=0,timing=false,legStart=0,prev=0,inbTime=null;
+  const ahead=()=>x*ux+y*uy, xt=()=>x*uy-y*ux;
+  const gIn=()=>norm(p.inb+wca(p.inb)-clamp(xt()*60,-45,45));
+  const gFix=()=>{const b=norm(deg(Math.atan2(-x,-y)));return norm(b+wca(b))};
+  const turnTo=(g,d)=>{const rem=d>0?norm(g-h):norm(h-g);if(rem<=rate*dt||rem>359.5){h=norm(g);return true}h=norm(h+d*rate*dt);return false};
+  const steer=g=>{const dd=sdiff(g,h);h=Math.abs(dd)<=rate*dt?norm(g):norm(h+Math.sign(dd)*rate*dt)};
+  const passed=(g,d)=>{const rem=d>0?norm(g-h):norm(h-g);return rem<=rate*dt||rem>180};
+  const sideW=dir>0?'right':'left', oppW=dir>0?'left':'right';
+  if(res.entry==='direct')phase='outTurn';
+  else if(res.entry==='offset'){phase='entryTurn';tgt=norm(res.offTrk+wca(res.offTrk));tdir=sdiff(tgt,h)>=0?1:-1}
+  else{phase='entryTurn';tgt=norm(res.out+wca(res.out));tdir=-dir}
+  let lbl='';
+  for(let i=0;i<4000;i++){
+    switch(phase){
+      case 'entryTurn':lbl=res.entry==='offset'?`Turn onto offset track ${H(res.offTrk)}`:`Turn ${oppW} onto outbound, non-holding side`;
+        if(turnTo(tgt,tdir)){phase='entryLeg';timer=0;marks.push([x,y,pts.length])}break;
+      case 'entryLeg':timer+=dt;lbl=`${res.entry==='offset'?'Offset':'Parallel'} leg ${T(timer)} / 1:00`;
+        if(timer>=60){phase=res.entry==='offset'?'inTurn':'parTurn';turned=0;marks.push([x,y,pts.length])}break;
+      case 'parTurn':lbl=`Turn ${oppW} towards the holding side, back to the fix`;h=norm(h-dir*rate*dt);turned+=rate*dt;
+        if((turned>=90&&passed(gFix(),-dir))||turned>400){phase='homing';prev=Math.hypot(x,y)}break;
+      case 'homing':lbl='Track direct to the fix';steer(gFix());break;
+      case 'outTurn':lbl=`Turn ${sideW} onto outbound heading ${H(res.outHdg)}`;
+        if(turnTo(res.outHdg,dir)){phase='outLeg';timing=ahead()<=0;timer=0;if(timing)marks.push([x,y,pts.length])}break;
+      case 'outLeg':if(!timing&&ahead()<=0){timing=true;timer=0;marks.push([x,y,pts.length])}
+        lbl=timing?`Outbound ${T(timer)} / ${T(res.tSec)}`:'Outbound, start timing when abeam the fix';
+        if(timing){timer+=dt;if(timer>=res.tSec){phase='inTurn';turned=0;marks.push([x,y,pts.length])}}break;
+      case 'inTurn':lbl=`Turn ${sideW} to intercept inbound ${H(p.inb)}`;h=norm(h+dir*rate*dt);turned+=rate*dt;
+        if((turned>=90&&passed(gIn(),dir))||turned>400){phase='inLeg';legStart=t}break;
+      case 'inLeg':lbl=`Inbound ${T(t-legStart)}, heading ≈ ${H(res.inHdg)}`;steer(gIn());break;
+    }
+    x+=(v*Math.sin(rad(h))+wx)*dt;y+=(v*Math.cos(rad(h))+wy)*dt;t+=dt;
+    pts.push({x,y,t,h,ph:lbl,seg});
+    if(phase==='inLeg'&&ahead()>=0&&t-legStart>2){
+      if(seg===2){inbTime=t-legStart;break}
+      seg=2;phase='outTurn';
+    }else if(phase==='homing'){const dd=Math.hypot(x,y);if(dd<0.03||(dd>prev&&dd<0.3)){seg=2;phase='outTurn'}prev=dd}
+  }
+  pts.push({...pts[pts.length-1],ph:inbTime?`Over the fix. Inbound leg took ${T(inbTime)}`:'Over the fix'});
+  return {pts,marks,inbTime};
+}
+
+const svg=$('plot');
+const apache=b=>`<circle r="12.5" fill="var(--mag)" fill-opacity=".12" stroke="var(--mag)" stroke-opacity=".5" stroke-width=".6"/>
+  <g stroke="var(--card)" stroke-width="3" stroke-linecap="round"><path d="M-8,-1.5H8M-1,-1.5V0" /><path d="M0,5V16M-4.2,15H4.2"/></g>
+  <g fill="var(--mag)" stroke="var(--card)" stroke-width=".7">
+   <rect x="-8.4" y="-2.6" width="16.8" height="2.2" rx=".6"/><rect x="-8.9" y="-3.4" width="1.6" height="3.8" rx=".5"/><rect x="7.3" y="-3.4" width="1.6" height="3.8" rx=".5"/>
+   <rect x="-.9" y="4" width="1.8" height="12.5" rx=".8"/><rect x="-4.4" y="14.2" width="8.8" height="1.9" rx=".6"/>
+   <ellipse cx="-3.4" cy="0" rx="1.5" ry="3.6"/><ellipse cx="3.4" cy="0" rx="1.5" ry="3.6"/>
+   <path d="M0,-12.5C1.9,-12.5 2.5,-9.5 2.5,-6.5L2.7,3L1.1,6.5H-1.1L-2.7,3L-2.5,-6.5C-2.5,-9.5 -1.9,-12.5 0,-12.5Z"/>
+   <path d="M-.9,-9.2H.9V-5.6H-.9Z" fill="var(--card)" stroke="none" opacity=".7"/>
+  </g>
+  <line x1="-1.4" y1="13.2" x2="-1.4" y2="18.6" stroke="var(--ink)" stroke-width="1.1"/>
+  <g transform="rotate(${b})" stroke="var(--ink)" stroke-width="1.1" stroke-linecap="round" opacity=".85"><path d="M-12.5,0H12.5M0,-12.5V12.5"/></g>
+  <circle r="1.1" fill="var(--ink)"/>`;
+// CFS wind symbol: shaft along the wind with three chevrons pointing downwind
+const windSym=(b,len)=>{const ch=[-0.35,0,0.35].map(f=>`<path d="M-6,${f*len+6}L0,${f*len}L6,${f*len+6}" fill="none"/>`).join('');
+  return `<g transform="rotate(${b})" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line y1="${len/2}" y2="${-len/2}"/>${ch}</g>`};
+function draw(upto){
+  const p=P,res=R,rot=headUp?p.hdg:0,c=Math.cos(rad(rot)),s=Math.sin(rad(rot));
+  const rt=(x,y)=>[x*c-y*s,x*s+y*c];
+  const ux=Math.sin(rad(p.inb)),uy=Math.cos(rad(p.inb)),Rx=uy*res.dir,Ry=-ux*res.dir;
+  const L=p.tas/60,r=p.tas/(60*Math.PI),tpl=[];
+  for(let k=0;k<=24;k++){const f=Math.PI*k/24;tpl.push([r*Rx+r*(-Math.cos(f)*Rx+Math.sin(f)*ux),r*Ry+r*(-Math.cos(f)*Ry+Math.sin(f)*uy)])}
+  for(let k=0;k<=24;k++){const f=Math.PI*k/24,cx=r*Rx-L*ux,cy=r*Ry-L*uy;tpl.push([cx+r*(Math.cos(f)*Rx-Math.sin(f)*ux),cy+r*(Math.cos(f)*Ry-Math.sin(f)*uy)])}
+  tpl.push(tpl[0]);
+  const all=[...sim.pts.map(q=>[q.x,q.y]),...tpl].map(q=>rt(...q));
+  let x0=Math.min(...all.map(q=>q[0])),x1=Math.max(...all.map(q=>q[0])),y0=Math.min(...all.map(q=>q[1])),y1=Math.max(...all.map(q=>q[1]));
+  const size=Math.max(x1-x0,y1-y0)*1.18,mx=(x0+x1)/2,my=(y0+y1)/2,sc=360/size;
+  const S=(x,y)=>{const[a,b]=rt(x,y);return[180+(a-mx)*sc,180-(b-my)*sc]};
+  const line=arr=>arr.map(q=>S(q[0],q[1]).map(n=>n.toFixed(1)).join(',')).join(' ');
+  const ray=b=>{const[a,bq]=S(Math.sin(rad(b))*size*2,Math.cos(rad(b))*size*2);const[f0,f1]=S(0,0);return `<line x1="${f0}" y1="${f1}" x2="${a}" y2="${bq}"/>`};
+  const d=res.dir,I=p.inb;
+  const sect=[['Direct',I+200*d,'direct'],['Offset',I+325*d,'offset'],['Parallel',I+55*d,'parallel']].map(([n,b,k])=>{
+    let[a,bq]=S(Math.sin(rad(b))*size*0.36,Math.cos(rad(b))*size*0.36);a=clamp(a,36,324);bq=clamp(bq,90,338);
+    return `<text x="${a}" y="${bq}" text-anchor="middle" class="${k===res.entry?'on':''}">${n}</text>`}).join('');
+  const wedge=(a0,a1,on)=>{const pp=[S(0,0)];for(let a=a0;a<=a1+0.01;a+=5){const b=I+d*a;pp.push(S(Math.sin(rad(b))*size*2,Math.cos(rad(b))*size*2))}
+    return `<polygon points="${pp.map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="${on?'var(--mag)':'var(--ink)'}" fill-opacity="${on?.1:.035}"/>`};
+  const wedges=wedge(110,290,res.entry==='direct')+wedge(290,360,res.entry==='offset')+wedge(0,110,res.entry==='parallel');
+  const B=x=>String(Math.round(norm(x))%360||360).padStart(3,'0');
+  const abeam=(()=>{const e1=S(Math.sin(rad(I+90))*size*2,Math.cos(rad(I+90))*size*2),e2=S(Math.sin(rad(I-90))*size*2,Math.cos(rad(I-90))*size*2);
+    let[lx,ly]=S(Math.sin(rad(I-90*d))*size*0.3,Math.cos(rad(I-90*d))*size*0.3);lx=clamp(lx,44,316);ly=clamp(ly,70,330);
+    return `<line x1="${e1[0]}" y1="${e1[1]}" x2="${e2[0]}" y2="${e2[1]}" stroke="var(--ink)" stroke-opacity=".7" stroke-width="1.3" stroke-dasharray="10 3 2 3"/>
+    <text x="${lx}" y="${ly-6}" font-size="12" font-family="B612 Mono,monospace" font-weight="700" text-anchor="middle" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="4">${B(I-90)}/${B(I+90)}</text>`})();
+  const seg=k=>sim.pts.filter((q,i)=>q.seg===k&&i<=upto).map(q=>[q.x,q.y]);
+  const s1=seg(1),s2=seg(2);
+  if(s1.length&&s2.length)s2.unshift(s1[s1.length-1]);
+  const[fx,fy]=S(0,0),q=sim.pts[upto];
+  const[px,py]=S(q.x,q.y);
+  const ia=S(-L*0.85*ux,-L*0.85*uy),ib=S(-L*0.3*ux,-L*0.3*uy);
+  const wb=norm(p.wd+180-rot);
+  svg.innerHTML=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  ${showSect?`<g>${wedges}</g><g stroke="var(--mute)" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="4 4">${ray(I+110*d)}${ray(I+290*d)}${ray(I)}</g>
+  <g font-size="12" fill="var(--mute)" class="sect">${sect}</g>`:''}
+  ${abeam}
+  <polyline points="${line(tpl)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="${ia[0]}" y1="${ia[1]}" x2="${ib[0]}" y2="${ib[1]}" stroke="var(--mute)" stroke-width="1.5" style="color:var(--mute)" marker-end="url(#ar)"/>
+  <polyline points="${line(sim.pts.filter((q,i)=>q.seg===0&&i<=upto).map(q=>[q.x,q.y]).concat(upto>=sim.pts.findIndex(q=>q.seg>0)?[[0,0]]:[]))}" fill="none" stroke="var(--app)" stroke-width="2"/>
+  <polyline points="${line(s1)}" fill="none" stroke="var(--mag)" stroke-width="2.6" stroke-linejoin="round"/>
+  <polyline points="${line(s2)}" fill="none" stroke="var(--hold)" stroke-width="2.6" stroke-linejoin="round"/>
+  <g fill="var(--ink)">${sim.marks.filter(m=>m[2]<=upto).map(m=>{const[a,b]=S(m[0],m[1]);return `<circle cx="${a}" cy="${b}" r="2.6"/>`}).join('')}</g>
+  <path d="M${fx},${fy-8}L${fx+7},${fy+5}L${fx-7},${fy+5}z" fill="var(--card)" stroke="var(--ink)" stroke-width="1.8"/>
+  <text x="${fx}" y="${fy+20}" font-size="12" text-anchor="middle" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="3">Fix</text>
+  <g transform="translate(${px},${py}) rotate(${q.h-rot}) scale(1.55)">${apache((q.t*55)%90)}</g>
+  <g transform="translate(28,34)" font-size="11" fill="var(--mute)"><g transform="rotate(${-rot})"><path d="M0,-16L5,0L-5,0z" fill="var(--ink)"/><line y1="0" y2="12" stroke="var(--ink)" stroke-width="1.5"/></g><text y="28" text-anchor="middle">N</text></g>
+  <g transform="translate(322,34)" font-size="11" fill="var(--mute)">${p.ws?windSym(wb,40):''}<text y="${p.ws?36:4}" text-anchor="middle">${p.ws?H(p.wd)+'/'+Math.round(p.ws):'Calm'}</text></g>
+  <text x="180" y="354" font-size="10" text-anchor="middle" fill="var(--mute)">${headUp?'Heading '+H(p.hdg)+' up':'North up'} · 1 min inbound = ${L.toFixed(1)} nm</text>`;
+  $('phase').textContent=`T${q.t<0?'−':'+'}${T(Math.abs(q.t))}  ${q.ph}`;
+}
+
+function results(p,res){
+  const side=res.d>0?'right':'left';
+  const ent={direct:'Direct',offset:'Offset (teardrop)',parallel:'Parallel'}[res.entry];
+  const turn=res.dir>0?'right':'left',opp=res.dir>0?'left':'right';
+  const rd=sdiff(p.hdg,p.inb);
+  const how={direct:`At the fix, turn ${turn} onto the outbound heading and fly the hold.`,
+    offset:`At the fix, turn onto ${H(res.offTrk)} (30° to the holding side) for 1 min, then turn ${turn} to intercept the inbound track.`,
+    parallel:`At the fix, turn ${opp} onto the outbound heading on the non-holding side for 1 min, then turn ${opp} back to the fix or the inbound track.`}[res.entry];
+  $('entry').textContent=ent;
+  $('entryTxt').textContent=`Heading is ${Math.abs(Math.round(rd))}° ${rd>=0?'right':'left'} of the inbound track. ${how}`;
+  $('near').textContent=res.near?`Within 5° of the ${res.near[0]}/${res.near[1]} boundary, so either entry is acceptable.`:'';
+  const drift=res.d===0?'0°':`${Math.abs(res.d)}° ${side==='right'?'R':'L'}`;
+  const sim=$('res');
+  const row=(k,v,sub,hl)=>`<div class="${hl?'hl':''}"><span class="k">${k}</span><b>${v}</b><span>${sub}</span></div>`;
+  sim.innerHTML=
+    row('Outbound heading',H(res.outHdg),`3× drift: ${H(res.out)} ${res.d>0?'−':'+'} ${Math.abs(3*res.d)}°`,1)+
+    row('Outbound track',H(res.outTrk),`2× drift: ${H(res.out)} ${res.d>0?'−':'+'} ${Math.abs(2*res.d)}°`,1)+
+    row('Outbound time',T(res.tSec),res.warn||`${res.hw>=0?'Headwind':'Tailwind'} inbound ${Math.abs(Math.round(res.hw))} kt`,1)+
+    row('Inbound heading',H(res.inHdg),`1× drift on ${H(p.inb)}`)+
+    row('Drift',drift,`${res.d===0?'No crosswind':'Wind from the '+side} · max drift ${res.maxDrift.toFixed(0)}° · crosswind ${Math.abs(Math.round(res.xw))} kt`)+
+    row('Groundspeed',`${Math.round(res.gsIn)}/${Math.round(res.gsOut)}`,'kt inbound / outbound')+
+    row('Simulated inbound leg',window.simRes&&simRes.inbTime?T(simRes.inbTime):'—','Target 1:00 using the numbers above');
+}
+
+function run(){
+  const p=read();let e='';
+  if([p.hdg,p.tas,p.inb,p.wd,p.ws].some(Number.isNaN))e='Fill in every box.';
+  else if(p.tas<40||p.tas>250)e='Airspeed should be between 40 and 250 kt (Apache: typically 80–130).';
+  else if(p.ws<0||p.ws>=p.tas*0.6)e='Wind speed must be less than 60% of the airspeed.';
+  $('err').textContent=e;if(e)return;
+  try{localStorage.setItem(KEY,JSON.stringify({...p,headUp,showSect}))}catch(_){}
+  P=p;R=compute(p);sim=simulate(p,R);window.simRes=sim;
+  results(p,R);stop();$('scrub').max=sim.pts.length-1;$('scrub').value=sim.pts.length-1;draw(sim.pts.length-1);
+}
+function stop(){if(anim){cancelAnimationFrame(anim);anim=null}$('play').textContent='▶ Play'}
+$('play').onclick=()=>{
+  if(anim){stop();return}
+  let i=+$('scrub').value;if(i>=sim.pts.length-1)i=0;
+  const t0=performance.now(),st=sim.pts[i].t,speed=matchMedia('(prefers-reduced-motion:reduce)').matches?200:30;
+  $('play').textContent='❚❚ Pause';
+  const tick=now=>{const tt=st+(now-t0)/1000*speed;while(i<sim.pts.length-1&&sim.pts[i+1].t<=tt)i++;$('scrub').value=i;draw(i);
+    if(i>=sim.pts.length-1){stop();return}anim=requestAnimationFrame(tick)};
+  anim=requestAnimationFrame(tick);
+};
+$('scrub').oninput=e=>{stop();draw(+e.target.value)};
+const setView=h=>{headUp=h;for(const[id,on]of[['vN',!h],['vH',h]]){$(id).setAttribute('aria-pressed',on);$(id).setAttribute('aria-checked',on)}if(P){draw(+$('scrub').value);try{localStorage.setItem(KEY,JSON.stringify({...P,headUp,showSect}))}catch(_){}}};
+const setSect=v=>{showSect=v;for(const[id,on]of[['sOn',v],['sOff',!v]]){$(id).setAttribute('aria-pressed',on);$(id).setAttribute('aria-checked',on)}if(P){draw(+$('scrub').value);try{localStorage.setItem(KEY,JSON.stringify({...P,headUp,showSect}))}catch(_){}}};
+$('sOn').onclick=()=>setSect(true);$('sOff').onclick=()=>setSect(false);
+$('vN').onclick=()=>setView(false);$('vH').onclick=()=>setView(true);
+const setDir=r=>{right=r;$('rh').setAttribute('aria-pressed',r);$('lh').setAttribute('aria-pressed',!r);run()};
+$('rh').onclick=()=>setDir(true);$('lh').onclick=()=>setDir(false);
+['hdg','tas','inb','wd','ws'].forEach(id=>$(id).addEventListener('input',run));
+const setHidden=hd=>{hidden=hd;document.body.classList.toggle('hidden',hd);$('quiz').setAttribute('aria-pressed',hd);$('quiz').textContent=hd?'Show answers':'Hide answers'};
+$('quiz').onclick=()=>setHidden(!hidden);
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>setHidden(false));
+$('rand').onclick=()=>{
+  const ri=(a,b,st)=>a+st*Math.floor(Math.random()*((b-a)/st+1));
+  $('hdg').value=String(ri(5,360,5)).padStart(3,'0');$('tas').value=Math.random()<0.5?100:120;$('inb').value=String(ri(10,360,10)).padStart(3,'0');
+  $('wd').value=String(ri(10,360,10)).padStart(3,'0');$('ws').value=ri(0,30,5);right=Math.random()<0.8;
+  $('rh').setAttribute('aria-pressed',right);$('lh').setAttribute('aria-pressed',!right);
+  setHidden(true);run();
+};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){['hdg','tas','inb','wd','ws'].forEach(k=>{if(s[k]!=null)$(k).value=s[k]});right=s.right!==false;headUp=!!s.headUp;showSect=s.showSect!==false;
+  $('rh').setAttribute('aria-pressed',right);$('lh').setAttribute('aria-pressed',!right);setView(headUp);setSect(showSect)}}catch(_){}
+run();
+}
+</script>
+<style>.sect text.on{fill:var(--mag);font-weight:700}</style>
+</body>
+</html>
