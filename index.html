@@ -179,7 +179,14 @@ details li{margin-bottom:4px}
 #wxUse{width:100%;margin-top:10px}
 .atisRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .atisRow button:disabled{opacity:.45}
-#atisPlay.on{background:var(--mag);color:#fff;border-color:var(--mag)}
+#atisPlay.on,.playbtn.on{background:var(--mag);color:#fff;border-color:var(--mag)}
+.short{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.short h4{margin:0 0 6px;font-size:15px}
+.short label,.short .lbl{display:block;font-size:13px;color:var(--mute);margin-top:8px}
+.short select{width:100%;font:700 18px "B612 Mono",monospace;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.short .seg.msg{display:grid;grid-template-columns:1fr;margin-top:4px}
+.short .seg.msg button{border-bottom:1px solid var(--line)}.short .seg.msg button:last-child{border-bottom:0}
+.short input{width:100%;font:700 17px "B612",sans-serif;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
 .atisNote{font-size:12px;color:var(--mute);margin:6px 0 0}
 #wxMsg{font-size:14px;color:var(--mute);margin:8px 0 0}
 .wxbox>summary{list-style:none;display:block;cursor:pointer;font-weight:700;font-size:17px}
@@ -245,7 +252,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.16';
+const APP_V='2026-12-10.18';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -286,17 +293,42 @@ function showWx(id,res){
   if(st.rawOb)out.append(raw('METAR',st.rawOb));
   out.append(raw('TAF',st.rawTaf?st.rawTaf.replace(/\s+(BECMG|TEMPO|FM\d{6}|PROB\d{2}(?: TEMPO)?)/g,'\n  $1'):'No TAF issued'));
   if(st.rawOb){const row=el('div','atisRow'),prep=el('button',null,'Prep ATIS'),play=el('button',null,'▶ Play ATIS'),box=el('div');
-    play.id='atisPlay';play.disabled=true;row.append(prep,play);out.append(row,box);
+    play.id='atisPlay';play.className='playbtn';play.dataset.lbl='▶ Play ATIS';play.disabled=true;row.append(prep,play);out.append(row,box);
     prep.onclick=async()=>{stopSpeech();const ap=(await airports())[id];const a=buildAtis(st,ap,id);atisNow=a;box.innerHTML='';
       const p=el('p','raw');p.append(el('small',null,`Practice ATIS · information ${a.letter}${a.freq?' · ATIS '+a.freq:''}`),document.createTextNode(a.text));box.append(p);
       box.append(el('p','atisNote',`Made from the METAR for training. ${a.rwyNote} Not a real broadcast.`));
       play.disabled=!window.speechSynthesis;if(!window.speechSynthesis)box.append(el('p','atisNote','Speech is not available in this browser.'))};
-    play.onclick=()=>{if(speaking){stopSpeech();return}if(atisNow)speak(atisNow.speech)};
+    play.onclick=()=>{if(speaking&&playBtn===play){stopSpeech();return}if(atisNow)speak(atisNow.speech,play)};
+    if(SHORT[id])out.append(shortAtisPanel(id,st));
   }
   if(st.wspd>0&&!vrb){const b=el('button',null,`Use ${String(st.wdir).padStart(3,'0')}/${st.wspd} in the hold`);b.id='wxUse';
     b.onclick=()=>{$('wd').value=String(st.wdir).padStart(3,'0');$('ws').value=st.wspd;setTab('hold');run();window.scrollTo({top:0,behavior:'smooth'})};out.append(b)}
   $('wxMsg').textContent='METAR wind is in degrees true; hold tracks are magnetic (UK variation is about 0–2° W). Training aid only — check official sources before flight.';
 }
+// ---- Short ATIS (station-specific) ----
+const SHORT={EGVP:{name:'Wallop',msgs:['Porton transit area open','Porton transit area closed','']}};
+function shortAtisPanel(id,st){const cfg=SHORT[id],wrap=el('div','short');wrap.append(el('h4',null,'Short ATIS'));
+  const get=(k,d)=>{try{return localStorage.getItem(KEY+'.short.'+id+'.'+k)??d}catch(_){return d}},put=(k,v)=>{try{localStorage.setItem(KEY+'.short.'+id+'.'+k,v)}catch(_){}};
+  const o=parseMetar(st.rawOb||''),auto=pickRunway((AP||{})[id],o.wind);
+  const rwL=el('label',null,'Runway in use'),rw=el('select');
+  rw.append(new Option('— select —',''));for(let i=1;i<=36;i++){const d=String(i).padStart(2,'0');rw.append(new Option(d,d))}
+  rw.value=get('rwy',auto||'');rwL.append(rw);rw.onchange=()=>put('rwy',rw.value);
+  const msL=el('div','lbl','Message'),seg=el('div','seg msg');let msgVal=get('msg',cfg.msgs[0]);if(!cfg.msgs.includes(msgVal))msgVal=cfg.msgs[0];
+  const ms={get value(){return msgVal}};
+  for(const m of cfg.msgs){const b=el('button',null,m||'No message');b.type='button';b.setAttribute('aria-pressed',m===msgVal);
+    b.onclick=()=>{msgVal=m;put('msg',m);for(const x of seg.children)x.setAttribute('aria-pressed',x===b)};seg.append(b)}
+  msL.append(seg);
+  const row=el('div','atisRow'),prep=el('button',null,'Prep short ATIS'),play=el('button','playbtn','▶ Play short');play.dataset.lbl='▶ Play short';play.disabled=true;row.append(prep,play);
+  const box=el('div');let sp='';
+  prep.onclick=()=>{stopSpeech();const L=PH[Math.floor(st.obsTime/1800)%26],Ls=PHS[L]||L,cs=colourState(o),r=rw.value.trim().toUpperCase(),m=ms.value.trim().replace(/\.$/,'');
+    const parts=[[`${cfg.name} information ${L}`,`${cfg.name} information ${Ls}`]];
+    parts.push(r?[`Runway ${r}`,`runway ${dig(r)}`]:['Runway not set','runway not set']);
+    if(cs)parts.push([`Colour state ${cs.name}`,`colour state ${cs.name.replace(' 1',' one').replace(' 2',' two')}`]);
+    if(m)parts.push([m,m]);parts.push([`${cfg.name} information ${L}`,`${cfg.name} information ${Ls}`]);
+    box.innerHTML='';const p=el('p','raw');p.append(el('small',null,`Short ATIS · information ${L}`),document.createTextNode(parts.map(x=>x[0]).join('. ')+'.'));box.append(p);
+    sp=parts.map(x=>x[1]).join('. ')+'.';play.disabled=!window.speechSynthesis};
+  play.onclick=()=>{if(speaking&&playBtn===play){stopSpeech();return}if(sp)speak(sp,play)};
+  wrap.append(rwL,msL,row,box);return wrap}
 // ---- Practice ATIS ----
 let AP=null,atisNow=null,speaking=false;
 async function airports(){if(AP)return AP;try{const r=await fetch('airports.json?t='+Date.now(),{cache:'no-store'});AP=r.ok?await r.json():{}}catch(_){AP={}}return AP}
@@ -365,11 +397,12 @@ function buildAtis(st,ap,id){const o=parseMetar(st.rawOb||'');const nm=niceName(
   const fq=ap&&ap.freqs?(ap.freqs.split(';').find(f=>/^ATIS,/.test(f))||'').split(',')[1]:'';
   return{letter:L,freq:fq||'',text:seg.map(x=>x[0]).join('. ')+'.',speech:seg.map(x=>x[1]).join('. ')+'.',
     rwyNote:rw?'Runway chosen as the one most into wind.':'No runway data for this airfield, so no runway is given.'}}
-function setPlay(on){speaking=on;const b=document.getElementById('atisPlay');if(b){b.textContent=on?'■ Stop':'▶ Play ATIS';b.classList.toggle('on',on)}}
+let playBtn=null;
+function setPlay(on,btn){if(btn)playBtn=btn;speaking=on;for(const b of document.querySelectorAll('.playbtn')){const me=on&&b===playBtn;b.textContent=me?'■ Stop':b.dataset.lbl;b.classList.toggle('on',me)}}
 function stopSpeech(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(_){}setPlay(false)}
 function speak(txt){const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(txt);
   const vs=ss.getVoices(),v=vs.find(v=>/en.GB/i.test(v.lang)&&/Daniel|Arthur|Google UK English Male/i.test(v.name))||vs.find(v=>/en.GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));
-  if(v)u.voice=v;u.lang=v?v.lang:'en-GB';u.rate=0.9;u.pitch=0.5;u.onend=u.onerror=()=>setPlay(false);ss.speak(u);setPlay(true)}
+  if(v)u.voice=v;u.lang=v?v.lang:'en-GB';u.rate=0.9;u.pitch=0.5;u.onend=u.onerror=()=>setPlay(false);ss.speak(u);setPlay(true,arguments[1])}
 if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
 async function lookupWx(){
   stopSpeech();atisNow=null;
