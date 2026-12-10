@@ -179,7 +179,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.7';
+const APP_V='2026-12-10.8';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -282,6 +282,10 @@ function simulate(p,res){
         if(turnTo(res.outHdg,dir)){phase='outLeg';timing=ahead()<=0;timer=0;if(timing)marks.push([x,y,pts.length])}break;
       case 'outLeg':if(!timing&&ahead()<=0){timing=true;timer=0;marks.push([x,y,pts.length])}
         lbl=timing?`Outbound ${T(timer)} / ${T(res.tSec)}`:'Outbound, start timing when abeam the fix';
+        {// keep enough room from the inbound track for a rate one turn (allowing for wind in the turn)
+          const r1=v/rad(rate), wl=(wx*uy-wy*ux)*3600, room=dir*xt(), need=2*r1-dir*wl/60+0.03;
+          const par=norm(res.out+wca(res.out)), closing=sdiff(res.outHdg,par)*dir>0;
+          if(closing&&room<need){steer(par);lbl+=' · easing off to keep turn room'}else steer(res.outHdg)}
         if(timing){timer+=dt;if(timer>=res.tSec){phase='inTurn';turned=0;marks.push([x,y,pts.length])}}break;
       case 'inTurn':{
         // Pick the gentlest turn (rate one up to rate two) that rolls out on, not through, the inbound track
