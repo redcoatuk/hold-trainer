@@ -1,0 +1,4 @@
+{
+  "_help": "Local corrections, applied on top of OurAirports. Per ICAO: name, mil (true/false), replace (true = drop all OurAirports entries), remove [MHz...], add [{cat, mhz, desc}]. cat is one of ATIS, Ground, Tower, Approach, Radar, Talkdown, Other.",
+  "_example": {"remove": [118.6], "add": [{"cat": "Talkdown", "mhz": 385.4, "desc": "Talkdown"}]}
+}

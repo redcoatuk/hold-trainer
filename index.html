@@ -69,13 +69,13 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 </style>
 <button id="upd">A new version is available. Tap to update.</button>
 <style>
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;background:var(--card)}
-.tabs button{border:0;border-radius:0;font-weight:700;min-height:48px}
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;background:var(--card)}
+.tabs button{border:0;border-radius:0;font-weight:700;min-height:48px;line-height:1.2;padding:6px 8px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--card)}
-#tabWx{max-width:720px;margin:0 auto}
+#tabWx,#tabFq{max-width:720px;margin:0 auto}
 .wxh{margin:0 0 6px;font-size:20px}
 </style>
-<nav class="tabs" role="tablist" aria-label="Sections"><button role="tab" id="tH" aria-selected="true" aria-controls="tabHold">Hold entry trainer</button><button role="tab" id="tW" aria-selected="false" aria-controls="tabWx">LCT weather</button></nav>
+<nav class="tabs" role="tablist" aria-label="Sections"><button role="tab" id="tH" aria-selected="true" aria-controls="tabHold">Hold entry trainer</button><button role="tab" id="tW" aria-selected="false" aria-controls="tabWx">LCT weather</button><button role="tab" id="tF" aria-selected="false" aria-controls="tabFq">Frequencies</button></nav>
 <div id="tabHold" role="tabpanel">
 <div class="grid">
 <section class="card" aria-label="Inputs">
@@ -198,6 +198,36 @@ details li{margin-bottom:4px}
   <p id="wxMsg"></p>
 </section>
 </div>
+<div id="tabFq" role="tabpanel" hidden>
+<style>
+.fqsearch{position:relative}
+.fqsearch input{width:100%;font:700 18px "B612",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
+.sugg{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sugg:empty{display:none}
+.sugg button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;display:flex;gap:10px;align-items:baseline;padding:8px 12px}
+.sugg li:last-child button{border-bottom:0}
+.sugg b{font-family:"B612 Mono",monospace;min-width:3.6em}
+.sugg span{color:var(--mute);font-size:14px}
+.fqhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.fqhead h3{margin:0;font-size:22px;line-height:1.15}
+.mil{font:700 12px "B612 Mono",monospace;background:var(--ink);color:var(--card);padding:2px 7px;border-radius:5px}
+.fqgrp{margin-top:12px}
+.fqgrp h4{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:400;text-transform:none;border-bottom:1px solid var(--line);padding-bottom:3px}
+.fqrow{display:grid;grid-template-columns:7.2em 3.2em minmax(0,1fr);gap:8px;align-items:baseline;padding:5px 0}
+.fqrow b{font:700 20px "B612 Mono",monospace;white-space:nowrap}
+.band{font:700 11px "B612 Mono",monospace;padding:1px 6px;border-radius:4px;border:1px solid var(--line);text-align:center;color:var(--mute)}
+.band.U{border-color:var(--mag);color:var(--mag)}
+.fqrow span:last-child{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.fqnote{font-size:12px;color:var(--mute);margin:14px 0 0}
+</style>
+<section class="card">
+  <h2 class="wxh">Airfield frequencies</h2>
+  <label for="fqq" style="font-size:13px;color:var(--mute)">UK airfield name or ICAO code</label>
+  <div class="fqsearch"><input id="fqq" autocomplete="off" spellcheck="false" placeholder="e.g. EGVP or Odiham"><ul class="sugg" id="fqs"></ul></div>
+  <div id="fqOut"></div>
+  <p class="fqnote">Frequencies from OurAirports community data (UK only), with local corrections. They may be out of date: check the UK AIP or UK MIL AIP before flight. Training use only.</p>
+</section>
+</div>
 </div>
 
 <script>
@@ -211,7 +241,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.14';
+const APP_V='2026-12-10.15';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -260,7 +290,7 @@ function showWx(id,res){
     play.onclick=()=>{if(speaking){stopSpeech();return}if(atisNow)speak(atisNow.speech)};
   }
   if(st.wspd>0&&!vrb){const b=el('button',null,`Use ${String(st.wdir).padStart(3,'0')}/${st.wspd} in the hold`);b.id='wxUse';
-    b.onclick=()=>{$('wd').value=String(st.wdir).padStart(3,'0');$('ws').value=st.wspd;setTab(false);run();window.scrollTo({top:0,behavior:'smooth'})};out.append(b)}
+    b.onclick=()=>{$('wd').value=String(st.wdir).padStart(3,'0');$('ws').value=st.wspd;setTab('hold');run();window.scrollTo({top:0,behavior:'smooth'})};out.append(b)}
   $('wxMsg').textContent='METAR wind is in degrees true; hold tracks are magnetic (UK variation is about 0–2° W). Training aid only — check official sources before flight.';
 }
 // ---- Practice ATIS ----
@@ -570,11 +600,36 @@ run();
   hp.addEventListener('input',()=>{const v=parseFloat(hp.value);if(!isNaN(v))ig.value=(v*K).toFixed(2)});
   ig.addEventListener('input',()=>{const v=parseFloat(ig.value);if(!isNaN(v))hp.value=Math.round(v/K)});
   for(const el of[hp,ig]){el.addEventListener('focus',()=>{el.dataset.prev=el.value;el.value=''});el.addEventListener('blur',()=>{if(el.value.trim()==='')el.value=el.dataset.prev||''})}}
-const setTab=w=>{$('tH').setAttribute('aria-selected',!w);$('tW').setAttribute('aria-selected',w);$('tabHold').hidden=w;$('tabWx').hidden=!w;
-  document.querySelector('header h1').textContent=w?'LCT weather':'Hold entry trainer';document.querySelector('header p').style.visibility=w?'hidden':'visible';
-  try{localStorage.setItem(KEY+'.tab',w?'wx':'hold')}catch(_){};if(!w&&P)draw(+$('scrub').value)};
-$('tH').onclick=()=>setTab(false);$('tW').onclick=()=>setTab(true);
-try{if(localStorage.getItem(KEY+'.tab')==='wx')setTab(true)}catch(_){}
+const TABS={hold:['tH','tabHold','Hold entry trainer'],wx:['tW','tabWx','LCT weather'],freq:['tF','tabFq','Frequencies']};
+const setTab=t=>{if(t===true)t='wx';if(t===false)t='hold';if(!TABS[t])t='hold';
+  for(const[k,[b,pn]]of Object.entries(TABS)){$(b).setAttribute('aria-selected',k===t);$(pn).hidden=k!==t}
+  document.querySelector('header h1').textContent=TABS[t][2];document.querySelector('header p').style.visibility=t==='hold'?'visible':'hidden';
+  try{localStorage.setItem(KEY+'.tab',t)}catch(_){};if(t==='hold'&&P)draw(+$('scrub').value);if(t==='freq')loadFreqs()};
+$('tH').onclick=()=>setTab('hold');$('tW').onclick=()=>setTab('wx');$('tF').onclick=()=>setTab('freq');
+try{setTab(localStorage.getItem(KEY+'.tab')||'hold')}catch(_){}
+// ---- Frequencies ----
+let FQ=null;
+async function loadFreqs(){if(FQ)return FQ;try{const r=await fetch('freqs.json?v='+APP_V);FQ=r.ok?await r.json():{}}catch(_){FQ={}}
+  try{const last=localStorage.getItem(KEY+'.fq');if(last&&FQ[last]&&!$('fqOut').childElementCount)showFreq(last)}catch(_){}return FQ}
+const FQCATS=['ATIS','Ground','Tower','Approach','Radar','Talkdown','Other'];
+function fqSearch(q){q=q.trim().toLowerCase();if(!q||!FQ)return[];const up=q.toUpperCase(),res=[];
+  for(const[id,e]of Object.entries(FQ)){let sc=-1;if(id===up||e.g===up)sc=0;else if(id.startsWith(up))sc=1;else if(e.n.toLowerCase().startsWith(q))sc=2;
+    else if(e.n.toLowerCase().includes(q)||(e.m||'').toLowerCase().includes(q))sc=3;if(sc>=0)res.push([sc,id,e])}
+  return res.sort((a,b)=>a[0]-b[0]||a[2].n.localeCompare(b[2].n)).slice(0,8)}
+function showFreq(id){const e=FQ[id];const out=$('fqOut');out.innerHTML='';$('fqs').innerHTML='';if(!e)return;
+  try{localStorage.setItem(KEY+'.fq',id)}catch(_){}
+  const h=el('div','fqhead');h.append(el('h3',null,e.n));h.append(el('span','mono',id));if(e.mil)h.append(el('span','mil','MIL'));out.append(h);
+  if(e.m)out.append(el('div','wxsub',e.m));
+  for(const c of FQCATS){const rows=e.f.filter(f=>f[0]===c);if(!rows.length)continue;const g=el('div','fqgrp');g.append(el('h4',null,c));
+    for(const f of rows){const r=el('div','fqrow'),uhf=f[1]>200;r.append(el('b',null,f[1].toFixed(3)),el('span','band'+(uhf?' U':''),uhf?'UHF':'VHF'),
+      el('span',null,(f[2]&&f[2]!==f[3]?f[2]:f[3])+(f[4]==='corrected'?' · decimal corrected':f[4]==='local'?' · local entry':'')));g.append(r)}
+    out.append(g)}
+  if(!e.f.length)out.append(el('p','wxsub','No frequencies listed.'))}
+{const q=$('fqq');
+  q.addEventListener('input',async()=>{await loadFreqs();const ul=$('fqs');ul.innerHTML='';
+    for(const[,id,e]of fqSearch(q.value)){const li=el('li'),b=el('button');b.type='button';b.append(el('b',null,id),el('span',null,e.n+(e.mil?' · MIL':'')));
+      b.onclick=()=>{q.value='';q.blur();showFreq(id)};li.append(b);ul.append(li)}});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'){const r=fqSearch(q.value);if(r.length){e.preventDefault();q.value='';q.blur();showFreq(r[0][1])}}});}
 $('refresh').onclick=hardReload;$('upd').onclick=hardReload;
 checkUpdate(true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate(true);if(wxCurrent)lookupWx()}});
