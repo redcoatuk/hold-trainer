@@ -1,0 +1,14 @@
+ICAO,Category,MHz,Description,Runway,ILS Ident,Source
+EGVO,ATIS,370.750,ATIS,,,Jeppesen 11-1 27 Nov 26
+EGVO,Ground,267.400,Ground,,,Jeppesen 11-1 27 Nov 26
+EGVO,Tower,119.230,Odiham Tower,,,Jeppesen 11-1 27 Nov 26
+EGVO,Tower,339.825,Odiham Tower,,,Jeppesen 11-1 27 Nov 26
+EGVO,Approach,131.305,Southern Mil,,,Jeppesen 11-1 27 Nov 26
+EGVO,Approach,313.375,Southern Mil,,,Jeppesen 11-1 27 Nov 26
+EGVO,Approach,275.450,Southern Mil,,,Jeppesen 11-1 27 Nov 26
+EGVO,Approach,134.035,Southern Mil (chart note 2),,,Jeppesen 11-1 27 Nov 26
+EGVO,Approach,245.625,Southern Mil (chart note 2),,,Jeppesen 11-1 27 Nov 26
+EGVO,Talkdown,123.300,Odiham Talkdown,,,Jeppesen 11-1 27 Nov 26
+EGVO,Talkdown,131.305,Odiham Talkdown,,,Jeppesen 11-1 27 Nov 26
+EGVO,Talkdown,232.975,Odiham Talkdown,,,Jeppesen 11-1 27 Nov 26
+EGVO,ILS,109.55,,27,IODH,Jeppesen 11-1 27 Nov 26

@@ -1,5 +1,5 @@
 {
-  "_help": "Local corrections, applied on top of OurAirports. Per ICAO: name, mil (true/false), replace (true = drop all OurAirports frequencies), remove [MHz...], add [{cat, mhz, desc}] where cat is ATIS, Ground, Tower, Approach, Radar, Talkdown or Other; ils [{rwy, ident, mhz}] (DME channel worked out from mhz, or give ch); nav [{type, ident, freq, ch, desc}].",
+  "_help": "Local corrections, applied on top of OurAirports. Per ICAO: name, mil (true/false), replace (true = drop all OurAirports frequencies), remove [MHz...], add [{cat, mhz, desc}] where cat is ATIS, Ground, Tower, Approach, Radar, Talkdown or Other; ils [{rwy, ident, mhz}] (DME channel worked out from mhz, or give ch); nav [{type, ident, freq, ch, desc}]. Most edits are easier in freq-entries.csv; use this file only for removals or renaming.",
   "_example": {
     "remove": [
       118.6
@@ -16,79 +16,6 @@
         "rwy": "27",
         "ident": "IXXX",
         "mhz": 109.3
-      }
-    ]
-  },
-  "EGVO": {
-    "_source": "Jeppesen 11-1 RADAR ILS DME or LOC DME Rwy 27, 27 Nov 26",
-    "replace": true,
-    "add": [
-      {
-        "cat": "ATIS",
-        "mhz": 370.75,
-        "desc": "ATIS"
-      },
-      {
-        "cat": "Ground",
-        "mhz": 267.4,
-        "desc": "Ground"
-      },
-      {
-        "cat": "Tower",
-        "mhz": 119.23,
-        "desc": "Odiham Tower"
-      },
-      {
-        "cat": "Tower",
-        "mhz": 339.825,
-        "desc": "Odiham Tower"
-      },
-      {
-        "cat": "Approach",
-        "mhz": 131.305,
-        "desc": "Southern Mil"
-      },
-      {
-        "cat": "Approach",
-        "mhz": 313.375,
-        "desc": "Southern Mil"
-      },
-      {
-        "cat": "Approach",
-        "mhz": 275.45,
-        "desc": "Southern Mil"
-      },
-      {
-        "cat": "Approach",
-        "mhz": 134.035,
-        "desc": "Southern Mil (chart note 2)"
-      },
-      {
-        "cat": "Approach",
-        "mhz": 245.625,
-        "desc": "Southern Mil (chart note 2)"
-      },
-      {
-        "cat": "Talkdown",
-        "mhz": 123.3,
-        "desc": "Odiham Talkdown"
-      },
-      {
-        "cat": "Talkdown",
-        "mhz": 131.305,
-        "desc": "Odiham Talkdown"
-      },
-      {
-        "cat": "Talkdown",
-        "mhz": 232.975,
-        "desc": "Odiham Talkdown"
-      }
-    ],
-    "ils": [
-      {
-        "rwy": "27",
-        "ident": "IODH",
-        "mhz": 109.55
       }
     ]
   }

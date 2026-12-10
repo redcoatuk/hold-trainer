@@ -3,6 +3,9 @@ on:
   schedule:
     - cron: '23 3 * * 1'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['freq-entries.csv', 'freq-overrides.json', 'tools/build_freqs.py']
 permissions:
   contents: write
 concurrency:

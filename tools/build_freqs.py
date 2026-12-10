@@ -77,6 +77,33 @@ for icao, v in ovr.items():
     for x in v.get('nav', []):
         e.setdefault('nav', []).append([x.get('type', ''), x.get('ident', ''), x.get('freq', ''), x.get('ch', ''), x.get('desc', '')])
 
+# freq-entries.csv (next to the overrides file): any airfield listed here has its OurAirports
+# frequencies replaced by these rows. Category ILS adds an ILS line (channel worked out from MHz).
+import os
+ent_path = os.path.join(os.path.dirname(ovr_path) or '.', 'freq-entries.csv')
+CATS = {'atis': 'ATIS', 'ground': 'Ground', 'gnd': 'Ground', 'tower': 'Tower', 'twr': 'Tower', 'approach': 'Approach', 'app': 'Approach',
+        'radar': 'Radar', 'talkdown': 'Talkdown', 'par': 'Talkdown', 'other': 'Other', 'ils': 'ILS'}
+if os.path.exists(ent_path):
+    rows = [r for r in csv.DictReader(open(ent_path, encoding='utf-8-sig')) if (r.get('ICAO') or '').strip()]
+    seen = set()
+    for r in rows:
+        icao = r['ICAO'].strip().upper()
+        cat = CATS.get((r.get('Category') or '').strip().lower())
+        try: mhz = float((r.get('MHz') or '').strip())
+        except ValueError: print('skipped (bad MHz):', r); continue
+        if not cat: print('skipped (unknown category):', r); continue
+        e = out.setdefault(icao, {'n': aps[icao]['name'] if icao in aps else icao, 'm': aps[icao]['municipality'] if icao in aps else '',
+                                  'g': icao, 'mil': bool(MIL_ICAO.match(icao)), 'f': []})
+        if icao not in seen:
+            seen.add(icao); e['f'] = []; e['nav'] = [n for n in e.get('nav', []) if n[0] != 'ILS']
+        desc = (r.get('Description') or '').strip()
+        if cat == 'ILS':
+            rwy = (r.get('Runway') or '').strip()
+            e.setdefault('nav', []).append(['ILS', (r.get('ILS Ident') or '').strip(), f'{mhz:.2f}', channel(mhz), ('Runway ' + rwy) if rwy else desc])
+        else:
+            e['f'].append([cat, round(mhz, 3), desc or cat, cat, 'local'])
+    print(f'{len(rows)} rows from freq-entries.csv for {len(seen)} airfields')
+
 for e in out.values():
     e['f'].sort(key=lambda q: (q[1] > 200, q[1]))
 json.dump(out, open(out_path, 'w', encoding='utf-8'), separators=(',', ':'), ensure_ascii=False)
