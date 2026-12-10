@@ -35,7 +35,7 @@ header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-
 h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;text-wrap:balance}
 header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 .grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}.right{grid-row:span 3}}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}.right{grid-row:span 2}}
 .inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
 .inputs label{display:block;font-size:13px;color:var(--mute)}
 .inputs input{width:100%;font:700 20px "B612 Mono",monospace;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
@@ -68,6 +68,15 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 #upd.show{display:block}
 </style>
 <button id="upd">A new version is available. Tap to update.</button>
+<style>
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;background:var(--card)}
+.tabs button{border:0;border-radius:0;font-weight:700;min-height:48px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--card)}
+#tabWx{max-width:720px;margin:0 auto}
+.wxh{margin:0 0 6px;font-size:20px}
+</style>
+<nav class="tabs" role="tablist" aria-label="Sections"><button role="tab" id="tH" aria-selected="true" aria-controls="tabHold">Hold entry trainer</button><button role="tab" id="tW" aria-selected="false" aria-controls="tabWx">LCT weather</button></nav>
+<div id="tabHold" role="tabpanel">
 <div class="grid">
 <section class="card" aria-label="Inputs">
   <div class="inputs">
@@ -83,41 +92,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
   </div>
 </section>
 
-<style>
-.wxq{display:flex;gap:8px}
-.wxq input{flex:1;font:700 20px "B612 Mono",monospace;text-transform:uppercase;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px;letter-spacing:.08em}
-.wxhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px}
-.wxname{font-weight:700;font-size:20px;line-height:1.15}
-.cat{font:700 13px "B612 Mono",monospace;padding:3px 9px;border-radius:6px;color:#fff;border:1px solid transparent}
-.cat.VFR{background:#2e7d32}.cat.MVFR{background:#1565c0}.cat.IFR{background:#c62828}.cat.LIFR{background:#8e24aa}
-.cat.BLU{background:#1f5fd1}.cat.WHT{background:#fff;color:#111;border-color:#9aa3ad}.cat.GRN{background:#2e7d32}
-.cat.YLO1{background:#ffe14d;color:#111}.cat.YLO2{background:#e0b400;color:#111}.cat.AMB{background:#f08a00;color:#111}.cat.RED{background:#d32f2f}
-.wxsub{font-size:13px;color:var(--mute);margin:2px 0 8px}
-.wxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}
-.wxgrid b{font:700 18px "B612 Mono",monospace;display:block;white-space:nowrap}
-.raw{font:13px/1.45 "B612 Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.raw small{display:block;font:11px "B612",sans-serif;color:var(--mute);margin-bottom:2px}
-#wxUse{width:100%;margin-top:10px}
-.atisRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.atisRow button:disabled{opacity:.45}
-#atisPlay.on{background:var(--mag);color:#fff;border-color:var(--mag)}
-.atisNote{font-size:12px;color:var(--mute);margin:6px 0 0}
-#wxMsg{font-size:14px;color:var(--mute);margin:8px 0 0}
-.wxbox>summary{list-style:none;display:block;cursor:pointer;font-weight:700;font-size:17px}
-.wxbox>summary::-webkit-details-marker{display:none}
-.sumrow{display:flex;align-items:center;gap:10px;min-height:44px}
-.chev{font-size:18px;color:var(--mute);transition:transform .2s;display:inline-block}
-.wxbox:not([open]) .chev{transform:rotate(-90deg)}
-#wxSum{margin-left:auto;font-size:14px;font-weight:400;color:var(--mute)}
-.wxbox[open] #wxSum{display:none}
-</style>
-<details class="card wxbox" id="wxBox" open>
-  <summary><div class="sumrow"><span>Airfield weather</span><span id="wxSum" class="mono"></span><span class="chev" aria-hidden="true">▾</span></div></summary>
-  <label for="icao" style="font-size:13px;color:var(--mute);display:block;margin-top:6px">ICAO code</label>
-  <form class="wxq" id="wxForm"><input id="icao" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="EGVP" aria-label="ICAO code"><button type="submit">Get METAR / TAF</button></form>
-  <div id="wxOut"></div>
-  <p id="wxMsg"></p>
-</details>
+
 
 <style>
 .right{display:flex;flex-direction:column;gap:14px}
@@ -186,6 +161,44 @@ details li{margin-bottom:4px}
 </section>
 </div>
 </div>
+<div id="tabWx" role="tabpanel" hidden>
+<style>
+.wxq{display:flex;gap:8px}
+.wxq input{flex:1;font:700 20px "B612 Mono",monospace;text-transform:uppercase;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px;letter-spacing:.08em}
+.wxhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px}
+.wxname{font-weight:700;font-size:20px;line-height:1.15}
+.cat{font:700 13px "B612 Mono",monospace;padding:3px 9px;border-radius:6px;color:#fff;border:1px solid transparent}
+.cat.VFR{background:#2e7d32}.cat.MVFR{background:#1565c0}.cat.IFR{background:#c62828}.cat.LIFR{background:#8e24aa}
+.cat.BLU{background:#1f5fd1}.cat.WHT{background:#fff;color:#111;border-color:#9aa3ad}.cat.GRN{background:#2e7d32}
+.cat.YLO1{background:#ffe14d;color:#111}.cat.YLO2{background:#e0b400;color:#111}.cat.AMB{background:#f08a00;color:#111}.cat.RED{background:#d32f2f}
+.wxsub{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.wxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}
+.wxgrid b{font:700 18px "B612 Mono",monospace;display:block;white-space:nowrap}
+.raw{font:13px/1.45 "B612 Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.raw small{display:block;font:11px "B612",sans-serif;color:var(--mute);margin-bottom:2px}
+#wxUse{width:100%;margin-top:10px}
+.atisRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.atisRow button:disabled{opacity:.45}
+#atisPlay.on{background:var(--mag);color:#fff;border-color:var(--mag)}
+.atisNote{font-size:12px;color:var(--mute);margin:6px 0 0}
+#wxMsg{font-size:14px;color:var(--mute);margin:8px 0 0}
+.wxbox>summary{list-style:none;display:block;cursor:pointer;font-weight:700;font-size:17px}
+.wxbox>summary::-webkit-details-marker{display:none}
+.sumrow{display:flex;align-items:center;gap:10px;min-height:44px}
+.chev{font-size:18px;color:var(--mute);transition:transform .2s;display:inline-block}
+.wxbox:not([open]) .chev{transform:rotate(-90deg)}
+#wxSum{margin-left:auto;font-size:14px;font-weight:400;color:var(--mute)}
+.wxbox[open] #wxSum{display:none}
+</style>
+<section class="card wxbox" id="wxBox">
+  <h2 class="wxh">Airfield weather</h2><span id="wxSum" hidden></span>
+  <label for="icao" style="font-size:13px;color:var(--mute);display:block;margin-top:6px">ICAO code</label>
+  <form class="wxq" id="wxForm"><input id="icao" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="EGVP" aria-label="ICAO code"><button type="submit">Get METAR / TAF</button></form>
+  <div id="wxOut"></div>
+  <p id="wxMsg"></p>
+</section>
+</div>
+</div>
 
 <script>
 {
@@ -198,7 +211,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.13';
+const APP_V='2026-12-10.14';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -247,7 +260,7 @@ function showWx(id,res){
     play.onclick=()=>{if(speaking){stopSpeech();return}if(atisNow)speak(atisNow.speech)};
   }
   if(st.wspd>0&&!vrb){const b=el('button',null,`Use ${String(st.wdir).padStart(3,'0')}/${st.wspd} in the hold`);b.id='wxUse';
-    b.onclick=()=>{$('wd').value=String(st.wdir).padStart(3,'0');$('ws').value=st.wspd;run();window.scrollTo({top:0,behavior:'smooth'})};out.append(b)}
+    b.onclick=()=>{$('wd').value=String(st.wdir).padStart(3,'0');$('ws').value=st.wspd;setTab(false);run();window.scrollTo({top:0,behavior:'smooth'})};out.append(b)}
   $('wxMsg').textContent='METAR wind is in degrees true; hold tracks are magnetic (UK variation is about 0–2° W). Training aid only — check official sources before flight.';
 }
 // ---- Practice ATIS ----
@@ -553,12 +566,15 @@ $('rand').onclick=()=>{
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){['hdg','tas','inb','wd','ws'].forEach(k=>{if(s[k]!=null)$(k).value=s[k]});right=s.right!==false;headUp=!!s.headUp;showSect=s.showSect!==false;
   $('rh').setAttribute('aria-pressed',right);$('lh').setAttribute('aria-pressed',!right);setView(headUp);setSect(showSect)}}catch(_){}
 run();
-{const box=$('wxBox');try{if(localStorage.getItem(KEY+'.wxOpen')==='0')box.open=false}catch(_){}
- box.addEventListener('toggle',()=>{try{localStorage.setItem(KEY+'.wxOpen',box.open?'1':'0')}catch(_){}})}
 {const hp=$("hpa"),ig=$("inhg"),K=29.92/1013;
   hp.addEventListener('input',()=>{const v=parseFloat(hp.value);if(!isNaN(v))ig.value=(v*K).toFixed(2)});
   ig.addEventListener('input',()=>{const v=parseFloat(ig.value);if(!isNaN(v))hp.value=Math.round(v/K)});
   for(const el of[hp,ig]){el.addEventListener('focus',()=>{el.dataset.prev=el.value;el.value=''});el.addEventListener('blur',()=>{if(el.value.trim()==='')el.value=el.dataset.prev||''})}}
+const setTab=w=>{$('tH').setAttribute('aria-selected',!w);$('tW').setAttribute('aria-selected',w);$('tabHold').hidden=w;$('tabWx').hidden=!w;
+  document.querySelector('header h1').textContent=w?'LCT weather':'Hold entry trainer';document.querySelector('header p').style.visibility=w?'hidden':'visible';
+  try{localStorage.setItem(KEY+'.tab',w?'wx':'hold')}catch(_){};if(!w&&P)draw(+$('scrub').value)};
+$('tH').onclick=()=>setTab(false);$('tW').onclick=()=>setTab(true);
+try{if(localStorage.getItem(KEY+'.tab')==='wx')setTab(true)}catch(_){}
 $('refresh').onclick=hardReload;$('upd').onclick=hardReload;
 checkUpdate(true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate(true);if(wxCurrent)lookupWx()}});
