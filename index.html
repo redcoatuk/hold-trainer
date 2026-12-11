@@ -129,7 +129,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
     <div class="seg view" role="radiogroup" aria-label="Diagram orientation"><button id="vN" role="radio" aria-pressed="true" aria-checked="true">North up</button><button id="vH" role="radio" aria-pressed="false" aria-checked="false">Aircraft heading up</button></div>
     <div class="ctrl"><button id="play">▶ Play</button><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Timeline"></div>
     <p id="phase" class="mono"></p>
-    <div class="legend"><span><i style="border-color:var(--app)"></i>Approach</span><span><i style="border-color:var(--mag)"></i>Entry</span><span><i style="border-color:var(--dly)"></i>Direct join delay</span><span><i style="border-color:var(--hold)"></i>First hold (with corrections)</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>Still-air hold</span><span><i style="border-color:var(--ink);border-top-style:dotted"></i>Abeam the fix</span></div>
+    <div class="legend"><span><i style="border-color:var(--app)"></i>Approach</span><span><i style="border-color:var(--mag)"></i>Entry</span><span><i style="border-color:var(--dly)"></i>Direct join delay</span><span><i style="border-color:var(--hold)"></i>First hold (with corrections)</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>Still-air hold</span><span><i style="border-color:var(--ink);border-top-style:dotted"></i>Abeam the fix</span><span><i style="border-color:var(--hold);border-top-style:dashed;border-top-width:1px"></i>±5° inbound tolerance</span></div>
   </div>
 </section>
 </div>
@@ -252,7 +252,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-11.1';
+const APP_V='2026-12-11.2';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -466,9 +466,9 @@ function simulate(p,res){
   const wca=trk=>deg(Math.asin(clamp(p.ws*Math.sin(rad(p.wd-trk))/p.tas,-1,1)));
   const pts=[], marks=[];
   for(let s=-90;s<0;s+=2)pts.push({x:-Math.sin(rad(p.hdg))*v*-s,y:-Math.cos(rad(p.hdg))*v*-s,t:s,h:p.hdg,ph:'Approaching the fix',seg:0});
-  let x=0,y=0,h=p.hdg,t=0,seg=1,phase,tgt,tdir,turned=0,timer=0,timing=false,legStart=0,prev=0,inbTime=null;
+  let x=0,y=0,h=p.hdg,t=0,seg=1,phase,tgt,tdir,turned=0,timer=0,timing=false,legStart=0,prev=0,inbTime=null,estStart=null,estSec=null,estPt=null,estBest=0,estBestPt=null;
   const ahead=()=>x*ux+y*uy, xt=()=>x*uy-y*ux;
-  const gIn=()=>norm(p.inb+wca(p.inb)-clamp(xt()*45,-40,40));
+  const gIn=()=>norm(p.inb+wca(p.inb)-clamp(xt()*100,-40,40));
   const gFix=()=>{const b=norm(deg(Math.atan2(-x,-y)));return norm(b+wca(b))};
   const turnTo=(g,d)=>{const rem=d>0?norm(g-h):norm(h-g);if(rem<=rate*dt||rem>359.5){h=norm(g);return true}h=norm(h+d*rate*dt);return false};
   const steer=g=>{const dd=sdiff(g,h);h=Math.abs(dd)<=rate*dt?norm(g):norm(h+Math.sign(dd)*rate*dt)};
@@ -505,26 +505,35 @@ function simulate(p,res){
           if(closing&&room<need){steer(par);lbl+=' · easing off to keep turn room'}else steer(res.outHdg)}
         if(timing){timer+=dt;if(timer>=res.tSec){phase='inTurn';turned=0;marks.push([x,y,pts.length])}}break;
       case 'inTurn':{
-        // Pick the gentlest turn (rate one up to rate two) that rolls out on, not through, the inbound track
+        // Rate one for the first half; in the second half adjust the rate (half rate to rate two) to roll out on the inbound track
         const tgtH=norm(p.inb+wca(p.inb)), phi=dir>0?norm(tgtH-h):norm(h-tgtH);
-        const wl=(wx*uy-wy*ux)*3600; let R=rate;
-        if(turned>=45&&phi<200){for(R=rate;R<=2*rate;R+=0.25){const rr=v/rad(R),cb=h+90*dir;
-          const ec=(x+rr*Math.sin(rad(cb)))*uy-(y+rr*Math.cos(rad(cb)))*ux;
-          const ef=ec-dir*rr+wl*(phi/R)/3600;if(dir*ef>=-0.005)break}R=Math.min(R,2*rate)}
-        lbl=`Turn ${sideW} to intercept inbound ${H(p.inb)}${R>rate+0.1?' (tightening the turn)':''}`;
+        const wl=(wx*uy-wy*ux)*3600;
+        const ef=R=>{const rr=v/rad(R),cb=h+90*dir,ec=(x+rr*Math.sin(rad(cb)))*uy-(y+rr*Math.cos(rad(cb)))*ux;return ec-dir*rr+wl*(phi/R)/3600};
+        let R=rate,note='';
+        if(phi<200&&(turned>=90||dir*ef(rate)<-0.005)){let best=rate,be=Infinity;
+          for(let q=rate*0.75;q<=2*rate+1e-9;q+=0.1){const e=Math.abs(ef(q))+(dir*ef(q)<-0.005?1:0);if(e<be){be=e;best=q}}
+          R=best;note=R>rate*1.15?' (tightening)':R<rate*0.85?' (easing)':''}
+        lbl=`Turn ${sideW} to intercept inbound ${H(p.inb)}${note}`;
         h=norm(h+dir*R*dt);turned+=R*dt;
-        if((turned>=90&&passed(gIn(),dir))||turned>400){phase='inLeg';legStart=t}break;}
+        const left=dir>0?norm(tgtH-h):norm(h-tgtH);
+        const wide=dir*ef(R)>0.05;
+        if((turned>=90&&(left<=R*dt||left>200||(wide&&passed(gIn(),dir))))||turned>400){if(left<=R*dt)h=tgtH;phase='inLeg';legStart=t}break;}
       case 'inLeg':lbl=`Inbound ${T(t-legStart)}, heading ≈ ${H(res.inHdg)}`;steer(gIn());break;
     }
     x+=(v*Math.sin(rad(h))+wx)*dt;y+=(v*Math.cos(rad(h))+wy)*dt;t+=dt;
+    if(phase==='inLeg'&&seg===2&&-ahead()>0.3){// bearing error from the fix; ignored in the last 0.15 nm where it swings
+      const dev=Math.abs(deg(Math.atan2(xt(),-ahead())));
+      if(dev<=5){if(estStart==null){estStart=t;estPt=pts.length}}else{estStart=null;estPt=null}
+      if(estStart!=null&&t-estStart>=estBest){estBest=t-estStart;estBestPt=estPt}
+      if(estStart!=null)lbl+=` · established ±5° ${T(t-estStart)}`}
     pts.push({x,y,t,h,ph:lbl,seg,dl:dly});
     if(phase==='inLeg'&&ahead()>=0&&t-legStart>2){
-      if(seg===2){inbTime=t-legStart;break}
+      if(seg===2){inbTime=t-legStart;estSec=estStart!=null?t-estStart:estBest;if(estStart==null)estPt=estBestPt;break}
       seg=2;phase='outTurn';
     }else if(phase==='homing'){const dd=Math.hypot(x,y);if(dd<0.03||(dd>prev&&dd<0.3)){seg=2;phase='outTurn'}prev=dd}
   }
   pts.push({...pts[pts.length-1],ph:inbTime?`Over the fix. Inbound leg took ${T(inbTime)}`:'Over the fix'});
-  return {pts,marks,inbTime};
+  return {pts,marks,inbTime,estSec,estPt};
 }
 
 const svg=$('plot');
@@ -580,12 +589,15 @@ function draw(upto){
   ${showSect?`<g>${wedges}</g><g stroke="var(--mute)" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="4 4">${ray(I+110*d)}${ray(I+290*d)}${ray(I)}</g>
   <g font-size="12" fill="var(--mute)" class="sect">${sect}</g>`:''}
   ${abeam}
+  ${(()=>{const Lf=L*1.25,a=S(0,0),f=k=>{const b=I+180+k*5;return S(Math.sin(rad(b))*Lf,Math.cos(rad(b))*Lf)},p1=f(1),p2=f(-1);
+     return `<polygon points="${a.join(',')} ${p1.join(',')} ${p2.join(',')}" fill="var(--hold)" fill-opacity=".10" stroke="var(--hold)" stroke-opacity=".45" stroke-width="1" stroke-dasharray="3 3"/>`})()}
   <polyline points="${line(tpl)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>
   <line x1="${ia[0]}" y1="${ia[1]}" x2="${ib[0]}" y2="${ib[1]}" stroke="var(--mute)" stroke-width="1.5" style="color:var(--mute)" marker-end="url(#ar)"/>
   <polyline points="${line(sim.pts.filter((q,i)=>q.seg===0&&i<=upto).map(q=>[q.x,q.y]).concat(upto>=sim.pts.findIndex(q=>q.seg>0)?[[0,0]]:[]))}" fill="none" stroke="var(--app)" stroke-width="2"/>
   <polyline points="${line(s1)}" fill="none" stroke="var(--mag)" stroke-width="2.6" stroke-linejoin="round"/>
   <polyline points="${line(sim.pts.filter((q,i)=>q.dl&&i<=upto).map(q=>[q.x,q.y]))}" fill="none" stroke="var(--dly)" stroke-width="4" stroke-linecap="round"/>
   <polyline points="${line(s2)}" fill="none" stroke="var(--hold)" stroke-width="2.6" stroke-linejoin="round"/>
+  ${sim.estPt!=null&&upto>=sim.estPt?(()=>{const q=sim.pts[sim.estPt],[ex,ey]=S(q.x,q.y);return `<circle cx="${ex}" cy="${ey}" r="4.5" fill="var(--card)" stroke="var(--hold)" stroke-width="2.2"/><text x="${ex}" y="${ey-9}" font-size="10" text-anchor="middle" fill="var(--hold)" paint-order="stroke" stroke="var(--card)" stroke-width="3">Est ±5°</text>`})():''}
   <g fill="var(--ink)">${sim.marks.filter(m=>m[2]<=upto).map(m=>{const[a,b]=S(m[0],m[1]);return `<circle cx="${a}" cy="${b}" r="2.6"/>`}).join('')}</g>
   <path d="M${fx},${fy-8}L${fx+7},${fy+5}L${fx-7},${fy+5}z" fill="var(--card)" stroke="var(--ink)" stroke-width="1.8"/>
   <text x="${fx}" y="${fy+20}" font-size="12" text-anchor="middle" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="3">Fix</text>
@@ -620,7 +632,8 @@ function results(p,res){
     row('Inbound heading',H(res.inHdg),`1× drift on ${H(p.inb)}`)+
     row('Drift',drift,`${res.d===0?'No crosswind':'Wind from the '+side} · max drift ${res.maxDrift.toFixed(0)}° · crosswind ${Math.abs(Math.round(res.xw))} kt`)+
     row('Groundspeed',`${Math.round(res.gsIn)}/${Math.round(res.gsOut)}`,'kt inbound / outbound')+
-    row('Simulated inbound leg',window.simRes&&simRes.inbTime?T(simRes.inbTime):'—','Target 1:00 using the numbers above');
+    row('Simulated inbound leg',window.simRes&&simRes.inbTime?T(simRes.inbTime):'—','Target 1:00 using the numbers above')+
+    row('Established ±5°',window.simRes&&simRes.estSec!=null?T(simRes.estSec)+(simRes.estSec>=15?' ✓':' ✗'):'—','Within 5° of the inbound track before the fix (need 15 s)');
 }
 
 function run(){
