@@ -16,7 +16,7 @@
    PICTURE: the hold drawn as on a chart, with sectors and the simulated path animating
    COLOUR and TYPE: chart paper white, ink black, aviation magenta accent, cyan for holding; B612 (Airbus cockpit face)
    LAYOUT: inputs then the plate and answers; two columns above 900px */
-:root{color-scheme:light dark;--bg:light-dark(#f4f3ee,#0d1117);--card:light-dark(#ffffff,#161b22);--ink:light-dark(#141414,#e8eaed);--mute:light-dark(#5d6168,#9aa3ad);--line:light-dark(#d9d7cf,#2a313a);--mag:light-dark(#b5179e,#ff5fd7);--hold:light-dark(#0b7fa8,#3cc8f0);--app:light-dark(#141414,#e8eaed);--warn:light-dark(#a44a00,#ffb15c)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ee,#0d1117);--card:light-dark(#ffffff,#161b22);--ink:light-dark(#141414,#e8eaed);--mute:light-dark(#5d6168,#9aa3ad);--line:light-dark(#d9d7cf,#2a313a);--mag:light-dark(#b5179e,#ff5fd7);--hold:light-dark(#0b7fa8,#3cc8f0);--app:light-dark(#141414,#e8eaed);--warn:light-dark(#a44a00,#ffb15c);--dly:light-dark(#ef7d00,#ffa630)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "B612",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
@@ -129,7 +129,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
     <div class="seg view" role="radiogroup" aria-label="Diagram orientation"><button id="vN" role="radio" aria-pressed="true" aria-checked="true">North up</button><button id="vH" role="radio" aria-pressed="false" aria-checked="false">Aircraft heading up</button></div>
     <div class="ctrl"><button id="play">▶ Play</button><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Timeline"></div>
     <p id="phase" class="mono"></p>
-    <div class="legend"><span><i style="border-color:var(--app)"></i>Approach</span><span><i style="border-color:var(--mag)"></i>Entry</span><span><i style="border-color:var(--hold)"></i>First hold (with corrections)</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>Still-air hold</span><span><i style="border-color:var(--ink);border-top-style:dotted"></i>Abeam the fix</span></div>
+    <div class="legend"><span><i style="border-color:var(--app)"></i>Approach</span><span><i style="border-color:var(--mag)"></i>Entry</span><span><i style="border-color:var(--dly)"></i>Direct join delay</span><span><i style="border-color:var(--hold)"></i>First hold (with corrections)</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>Still-air hold</span><span><i style="border-color:var(--ink);border-top-style:dotted"></i>Abeam the fix</span></div>
   </div>
 </section>
 </div>
@@ -252,7 +252,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-10.21';
+const APP_V='2026-12-11.1';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -452,7 +452,10 @@ function compute(p){
   const tMin=hw>0?(gsIn-2*hw)/gsOut:(gsIn-hw)/gsOut;
   let tSec=Math.round(tMin*60), warn='';
   if(tSec<15){warn='Headwind inbound is too strong for a 1-minute inbound leg; outbound time set to the minimum of 0:15.';tSec=15}
-  return {out,dir,rel,r,entry,near:nb?names[nb]:null,xw,hw,maxDrift,d,gsIn,gsOut,tSec,warn,
+  // Direct join delay (Apache technique): 5 s per 30 deg between heading to the fix and the inbound track, max 15 s
+  const djDiff=Math.abs(sdiff(p.hdg,p.inb)),djSide=sdiff(p.hdg,p.inb)*dir>0;
+  const djDelay=entry==='direct'?Math.min(15,Math.round(djDiff/30)*5):0;
+  return {djDiff,djSide,djDelay,djPause:norm(p.inb+90*dir),out,dir,rel,r,entry,near:nb?names[nb]:null,xw,hw,maxDrift,d,gsIn,gsOut,tSec,warn,
     inHdg:norm(p.inb+d),outHdg:norm(out-3*d),outTrk:norm(out-2*d),offTrk:norm(out-30*dir)};
 }
 
@@ -471,7 +474,8 @@ function simulate(p,res){
   const steer=g=>{const dd=sdiff(g,h);h=Math.abs(dd)<=rate*dt?norm(g):norm(h+Math.sign(dd)*rate*dt)};
   const passed=(g,d)=>{const rem=d>0?norm(g-h):norm(h-g);return rem<=rate*dt||rem>180};
   const sideW=dir>0?'right':'left', oppW=dir>0?'left':'right';
-  if(res.entry==='direct')phase='outTurn';
+  let dly=false;
+  if(res.entry==='direct')phase=res.djDelay?(res.djSide?'djHold':'djTurn'):'outTurn';
   else if(res.entry==='offset'){phase='entryTurn';tgt=norm(res.offTrk+wca(res.offTrk));tdir=sdiff(tgt,h)>=0?1:-1}
   else{phase='entryTurn';tgt=norm(res.out+wca(res.out));tdir=-dir}
   let lbl='';
@@ -487,6 +491,10 @@ function simulate(p,res){
       case 'parTurn':lbl=`Turn ${oppW} towards the holding side, back to the fix`;h=norm(h-dir*rate*dt);turned+=rate*dt;
         if((turned>=90&&passed(gFix(),-dir))||turned>400){phase='homing';prev=Math.hypot(x,y)}break;
       case 'homing':lbl='Track direct to the fix';steer(gFix());break;
+      case 'djTurn':lbl=`Clock started. Turn ${sideW} rate 1, roll out on ${H(res.djPause)}`;dly=false;
+        if(turnTo(res.djPause,dir)){phase='djHold';timer=0;marks.push([x,y,pts.length])}break;
+      case 'djHold':dly=true;timer+=dt;lbl=`Delay: hold ${H(h)} for ${res.djDelay} s · ${T(timer)}`;
+        if(timer>=res.djDelay){phase='outTurn';dly=false;marks.push([x,y,pts.length])}break;
       case 'outTurn':lbl=`Turn ${sideW} onto outbound heading ${H(res.outHdg)}`;
         if(turnTo(res.outHdg,dir)){phase='outLeg';timing=ahead()<=0;timer=0;if(timing)marks.push([x,y,pts.length])}break;
       case 'outLeg':if(!timing&&ahead()<=0){timing=true;timer=0;marks.push([x,y,pts.length])}
@@ -509,7 +517,7 @@ function simulate(p,res){
       case 'inLeg':lbl=`Inbound ${T(t-legStart)}, heading ≈ ${H(res.inHdg)}`;steer(gIn());break;
     }
     x+=(v*Math.sin(rad(h))+wx)*dt;y+=(v*Math.cos(rad(h))+wy)*dt;t+=dt;
-    pts.push({x,y,t,h,ph:lbl,seg});
+    pts.push({x,y,t,h,ph:lbl,seg,dl:dly});
     if(phase==='inLeg'&&ahead()>=0&&t-legStart>2){
       if(seg===2){inbTime=t-legStart;break}
       seg=2;phase='outTurn';
@@ -576,6 +584,7 @@ function draw(upto){
   <line x1="${ia[0]}" y1="${ia[1]}" x2="${ib[0]}" y2="${ib[1]}" stroke="var(--mute)" stroke-width="1.5" style="color:var(--mute)" marker-end="url(#ar)"/>
   <polyline points="${line(sim.pts.filter((q,i)=>q.seg===0&&i<=upto).map(q=>[q.x,q.y]).concat(upto>=sim.pts.findIndex(q=>q.seg>0)?[[0,0]]:[]))}" fill="none" stroke="var(--app)" stroke-width="2"/>
   <polyline points="${line(s1)}" fill="none" stroke="var(--mag)" stroke-width="2.6" stroke-linejoin="round"/>
+  <polyline points="${line(sim.pts.filter((q,i)=>q.dl&&i<=upto).map(q=>[q.x,q.y]))}" fill="none" stroke="var(--dly)" stroke-width="4" stroke-linecap="round"/>
   <polyline points="${line(s2)}" fill="none" stroke="var(--hold)" stroke-width="2.6" stroke-linejoin="round"/>
   <g fill="var(--ink)">${sim.marks.filter(m=>m[2]<=upto).map(m=>{const[a,b]=S(m[0],m[1]);return `<circle cx="${a}" cy="${b}" r="2.6"/>`}).join('')}</g>
   <path d="M${fx},${fy-8}L${fx+7},${fy+5}L${fx-7},${fy+5}z" fill="var(--card)" stroke="var(--ink)" stroke-width="1.8"/>
@@ -592,7 +601,10 @@ function results(p,res){
   const ent={direct:'Direct',offset:'Offset (teardrop)',parallel:'Parallel'}[res.entry];
   const turn=res.dir>0?'right':'left',opp=res.dir>0?'left':'right';
   const rd=sdiff(p.hdg,p.inb);
-  const how={direct:`At the fix, turn ${turn} onto the outbound heading and fly the hold.`,
+  const dj=!res.djDelay?`At the fix, start the clock, turn ${turn} onto the outbound heading and fly the hold.`
+    :res.djSide?`Direct join delay ${res.djDelay} s (5 s per 30°, max 15 s). At the fix, start the clock and hold heading ${H(p.hdg)} for ${res.djDelay} s, then turn ${turn} rate 1 onto the outbound heading.`
+    :`Direct join delay ${res.djDelay} s (5 s per 30°, max 15 s). At the fix, start the clock, turn ${turn} rate 1 and roll out on ${H(res.djPause)}, pause ${res.djDelay} s, then continue the turn onto the outbound heading.`;
+  const how={direct:dj,
     offset:`At the fix, turn onto ${H(res.offTrk)} (30° to the holding side) for 1 min, then turn ${turn} to intercept the inbound track.`,
     parallel:`At the fix, turn ${opp} onto the outbound heading on the non-holding side for 1 min, then turn ${opp} back to the fix or the inbound track.`}[res.entry];
   $('entry').textContent=ent;
