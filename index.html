@@ -252,7 +252,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainer.v1';
-const APP_V='2026-12-11.2';
+const APP_V='2026-12-11.3';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -475,7 +475,7 @@ function simulate(p,res){
   const passed=(g,d)=>{const rem=d>0?norm(g-h):norm(h-g);return rem<=rate*dt||rem>180};
   const sideW=dir>0?'right':'left', oppW=dir>0?'left':'right';
   let dly=false;
-  if(res.entry==='direct')phase=res.djDelay?(res.djSide?'djHold':'djTurn'):'outTurn';
+  if(res.entry==='direct')phase=res.djDelay?'djHold':'outTurn';
   else if(res.entry==='offset'){phase='entryTurn';tgt=norm(res.offTrk+wca(res.offTrk));tdir=sdiff(tgt,h)>=0?1:-1}
   else{phase='entryTurn';tgt=norm(res.out+wca(res.out));tdir=-dir}
   let lbl='';
@@ -614,8 +614,7 @@ function results(p,res){
   const turn=res.dir>0?'right':'left',opp=res.dir>0?'left':'right';
   const rd=sdiff(p.hdg,p.inb);
   const dj=!res.djDelay?`At the fix, start the clock, turn ${turn} onto the outbound heading and fly the hold.`
-    :res.djSide?`Direct join delay ${res.djDelay} s (5 s per 30°, max 15 s). At the fix, start the clock and hold heading ${H(p.hdg)} for ${res.djDelay} s, then turn ${turn} rate 1 onto the outbound heading.`
-    :`Direct join delay ${res.djDelay} s (5 s per 30°, max 15 s). At the fix, start the clock, turn ${turn} rate 1 and roll out on ${H(res.djPause)}, pause ${res.djDelay} s, then continue the turn onto the outbound heading.`;
+    :`Direct join delay ${res.djDelay} s (5 s per 30°, max 15 s). At the fix, start the clock and hold heading ${H(p.hdg)} for ${res.djDelay} s, then turn ${turn} rate 1 onto the outbound heading and time the outbound leg from abeam the fix.`;
   const how={direct:dj,
     offset:`At the fix, turn onto ${H(res.offTrk)} (30° to the holding side) for 1 min, then turn ${turn} to intercept the inbound track.`,
     parallel:`At the fix, turn ${opp} onto the outbound heading on the non-holding side for 1 min, then turn ${opp} back to the fix or the inbound track.`}[res.entry];
