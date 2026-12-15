@@ -213,6 +213,10 @@ details li{margin-bottom:4px}
 #wxBox .simfile a{color:var(--mag)}
 #wxBox .simsrc,#wxBox .simerr{font-size:12px;color:var(--mute);margin:6px 0 0}
 #wxBox .simerr{color:#c62828;white-space:pre-line}
+#wxBox .atisEd textarea{display:block;width:100%;box-sizing:border-box;resize:vertical;min-height:4.5em;font:inherit;color:inherit;background:transparent;border:0;padding:0;margin:0;overflow:hidden}
+#wxBox .atisEd:focus-within{border-color:var(--mag);box-shadow:0 0 0 2px color-mix(in srgb,var(--mag) 25%,transparent)}
+#wxBox .atisEd textarea:focus{outline:none}
+#wxBox .atisEdTag{color:var(--mag);font-weight:700}
 #wxBox .simtag{font:700 13px "B612 Mono",monospace;padding:3px 9px;border-radius:6px;background:var(--mag);color:#fff}
 </style>
 <section class="card wxbox" id="wxBox">
@@ -500,7 +504,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.14';
+const APP_V='2026-12-15.15';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -547,11 +551,12 @@ function showWx(id,res){
   out.append(raw('TAF',st.rawTaf?st.rawTaf.replace(/\s+(BECMG|TEMPO|FM\d{6}|PROB\d{2}(?: TEMPO)?)/g,'\n  $1'):'No TAF issued'));
   if(st.rawOb){const row=el('div','atisRow'),prep=el('button',null,'Prep ATIS'),play=el('button',null,'▶ Play ATIS'),box=el('div');
     play.id='atisPlay';play.className='playbtn';play.dataset.lbl='▶ Play ATIS';play.disabled=true;row.append(prep,play);out.append(row,box);
+    let ed=null;
     prep.onclick=async()=>{stopSpeech();const ap=(await airports())[id];const a=buildAtis(st,ap,id);atisNow=a;box.innerHTML='';
-      const p=el('p','raw');p.append(el('small',null,`Practice ATIS · information ${a.letter}${a.freq?' · ATIS '+a.freq:''}`),document.createTextNode(a.text));box.append(p);
+      ed=atisEditor(`Practice ATIS · information ${a.letter}${a.freq?' · ATIS '+a.freq:''}`,a.text,a.speech);box.append(ed.wrap);
       box.append(el('p','atisNote',`Made from the ${st.sim?'sim file':'METAR'} for training. ${a.rwyNote} Not a real broadcast.`));
       play.disabled=!window.speechSynthesis;if(!window.speechSynthesis)box.append(el('p','atisNote','Speech is not available in this browser.'))};
-    play.onclick=()=>{if(speaking&&playBtn===play){stopSpeech();return}if(atisNow)speak(atisNow.speech,play)};
+    play.onclick=()=>{if(speaking&&playBtn===play){stopSpeech();return}if(atisNow&&ed)speak(ed.speech(),play)};
     if(SHORT[id])out.append(shortAtisPanel(id,st));
   }
   if(st.wspd>0&&!vrb){const b=el('button',null,`Use ${String(st.wdir).padStart(3,'0')}/${st.wspd} in the hold`);b.id='wxUse';
@@ -584,10 +589,19 @@ function shortAtisPanel(id,st){const cfg=SHORT[id],wrap=el('div','short');wrap.a
     parts.push(r?[`Runway ${r}`,`runway ${rwySpeak(r)}`]:['Runway not set','runway not set']);
     if(cs)parts.push([`Colour state ${cs.name}`,`colour state ${cs.name.replace(' 1',' one').replace(' 2',' two')}`]);
     if(m)parts.push([m,m]);parts.push([`${cfg.name} information ${L}`,`${cfg.name} information ${Ls}`]);
-    box.innerHTML='';const p=el('p','raw');p.append(el('small',null,`Short ATIS · information ${L}`),document.createTextNode(parts.map(x=>x[0]).join('. ')+'.'));box.append(p);
-    sp=parts.map(x=>x[1]).join('. ')+'.';play.disabled=!window.speechSynthesis};
-  play.onclick=()=>{if(speaking&&playBtn===play){stopSpeech();return}if(sp)speak(sp,play)};
+    box.innerHTML='';sp=atisEditor(`Short ATIS · information ${L}`,parts.map(x=>x[0]).join('. ')+'.',parts.map(x=>x[1]).join('. ')+'.');box.append(sp.wrap);
+    play.disabled=!window.speechSynthesis};
+  play.onclick=()=>{if(speaking&&playBtn===play){stopSpeech();return}if(sp)speak(sp.speech(),play)};
   wrap.append(rwL,msL,row,box);return wrap}
+// ---- Editable ATIS text: once prepared, the text can be changed and Play reads out the edited version ----
+function atisSay(t){return t.replace(/\bAlfa\b/g,'Alpha').replace(/\bJuliett\b/g,'Juliet').replace(/\bQNH\b/g,'Q N H').replace(/\bCAVOK\b/gi,'cav okay')
+  .replace(/(\d+)(\s*)(feet|ft|metres)\b/gi,(m,n,sp,u)=>(+n>=100&&+n%100===0?hgt(+n):dig(n))+' '+(u.toLowerCase()==='ft'?'feet':u))
+  .replace(/(^|[\s,(])[-−](\d+)\b/g,(m,a,n)=>a+'minus '+dig(n))
+  .replace(/\d+(\.\d+)?/g,n=>dig(n))}
+function atisEditor(label,text,speech){const w=el('div','raw atisEd'),ta=el('textarea');ta.value=text;ta.spellcheck=false;ta.setAttribute('aria-label',label+' (editable)');
+  const fit=()=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+2+'px'};ta.addEventListener('input',()=>{fit();tag.hidden=ta.value===text});
+  const tag=el('span','atisEdTag',' · edited');tag.hidden=true;const sm=el('small',null,label+' · tap the text to edit');sm.append(tag);w.append(sm,ta);requestAnimationFrame(fit);
+  return{wrap:w,speech:()=>ta.value===text?speech:atisSay(ta.value)}}
 // ---- Practice ATIS ----
 let AP=null,atisNow=null,speaking=false;
 // ATIS letter: set in the sim file, else changes every 30 min from the observation time
