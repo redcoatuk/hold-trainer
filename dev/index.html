@@ -369,7 +369,7 @@ details.cp .q{color:var(--hold)}
 .evh{display:grid;grid-template-columns:minmax(0,1fr) 7em;border:1px solid #333}
 .evh label{display:flex;align-items:center;gap:6px;padding:3px 6px;font-size:13px;font-weight:700}
 .evh label+label{border-left:1px solid #333}
-.hl{background:#fff200;padding:0 3px;white-space:nowrap}
+.evh .hl{background:#fff200;padding:0 3px;white-space:nowrap}
 .evh input{border:0;flex:1;min-width:0;font:15px Arial,sans-serif;background:transparent;color:#111;padding:4px 2px}
 .ev .nb{white-space:pre-wrap;overflow-wrap:anywhere;outline-offset:1px}
 .ev .nb:empty::before{content:attr(data-ph);color:#999}
@@ -476,7 +476,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.9';
+const APP_V='2026-12-15.11';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
