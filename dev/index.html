@@ -243,6 +243,21 @@ details li{margin-bottom:4px}
 <div id="tabCb" role="tabpanel" hidden>
 <style>
 #tabCb [hidden]{display:none!important}
+/* compact controls in the CBTA tab: maximum space for writing */
+body.cbmode header{margin-bottom:6px}body.cbmode h1{font-size:20px}body.cbmode header p{display:none}
+body.cbmode .tools button,body.cbmode .pconv{min-height:34px}
+body.cbmode .tabs{margin-bottom:8px}body.cbmode .tabs button{min-height:36px}
+#tabCb .cbtop,#tabCb .cbbar,#tabCb .lgtop{margin-bottom:6px;gap:6px}
+#tabCb .cbtop button,#tabCb .cbbar button,#tabCb .lgtop button,#tabCb .cbnav button{min-height:32px;padding:0 10px;font-size:14px;border-radius:8px}
+#tabCb .cbnav button{border-radius:0}#tabCb .fsz button{min-height:28px;padding:0 8px}
+#tabCb .lgf input{min-height:32px;padding:3px 8px}#lgMet{font-size:20px!important;min-height:34px!important}
+#tabCb .qbar button{min-height:26px;padding:0 6px;font-size:11px}
+#lgIn{padding:8px 10px!important}
+.ev{margin-top:8px!important}.ev>div{padding:8px 8px 4px!important}.ev .nb{min-height:260px!important}
+.addrow{justify-content:center!important;margin-top:10px}.addrow button{min-height:34px;padding:0 18px;border:1px dashed #888;background:#fff;color:#111}
+.lggrid.noside{grid-template-columns:minmax(0,1fr)!important}.lggrid.noside .lgside{display:none}
+.lglist{max-height:max(260px,calc(100vh - 290px))!important}
+
 .cbtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.cbtop .cbnav{margin:0}
 .fsz{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:2px}.fsz button{border:0;min-height:36px;font-weight:700;padding:0 10px}.fsz span{font:13px 'B612 Mono',monospace;min-width:4em;text-align:center}
 .ev .nb,.ev textarea,.evh input,.lgrow,#lgIn,.dbn{font-size:var(--cbfs,12pt)!important}
@@ -322,7 +337,7 @@ details.cp .q{color:var(--hold)}
   body.printdb header,body.printdb .tabs,body.printdb #upd,body.printdb .devbar,body.printdb .cbnav,body.printdb .cbbar,body.printdb [role=tabpanel]:not(#tabCb):not(#cbvDb){display:none!important}
   body.printdb .wrap{padding:0;max-width:none}
   body.printdb .dbc{break-inside:avoid;border-color:#999}
-  body.printcb .cbnav{display:none!important}
+  body.printcb .cbnav,body.printcb .cbtop,body.printcb .addrow{display:none!important}
 }
 </style>
 <style>
@@ -375,7 +390,7 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
 <section id="cbvLog" class="cbsub" role="tabpanel" aria-labelledby="cbtLog">
   <div class="lgtop">
     <div class="lgf"><label>Sortie <input class="f" data-cf="sortie" aria-label="Sortie"></label><label>CPG <input class="f" data-cf="cpg" aria-label="CPG name"></label><label>Pilot <input class="f" data-cf="pilot" aria-label="Pilot name"></label></div>
-    <div class="clock"><input id="lgMet" class="mono" value="--:--" aria-label="Sortie clock (MET). Click to set, type mm:ss and press Enter" title="Click to set the clock (mm:ss or h:mm:ss)"><button id="lgGo" type="button">Start <kbd>F8</kbd></button><button id="lgReset" type="button">Reset</button></div>
+    <div class="clock"><input id="lgMet" class="mono" value="--:--" aria-label="Sortie clock (MET). Click to set, type mm:ss and press Enter" title="Click to set the clock (mm:ss or h:mm:ss)"><button id="lgGo" type="button">Start <kbd>F8</kbd></button><button id="lgReset" type="button">Reset</button><button id="lgHelp" type="button" aria-pressed="true" title="Show or hide the shorthand and competency panel">Shorthand</button></div>
   </div>
   <div class="lggrid">
     <div class="lgmain">
@@ -433,6 +448,7 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
     <div class="k l">PILOT</div><div><input data-f="pilot" aria-label="Pilot"></div><label class="k l ac">A/C <input type="checkbox" data-f="acPlt" aria-label="Pilot is aircraft commander"></label>
   </div>
   <div id="cbEvents"></div>
+  <div class="evtools addrow"><button id="cbAdd2" type="button">+ Add row</button></div>
 </div>
 </section>
 <section id="cbvRef" class="cbsub" role="tabpanel" aria-labelledby="cbtRef" hidden><div id="refOut" class="ref"></div></section>
@@ -450,7 +466,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.3';
+const APP_V='2026-12-15.4';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -885,7 +901,7 @@ run();
 const TABS={hold:['tH','tabHold','Hold entry trainer'],wx:['tW','tabWx','LCT weather'],freq:['tF','tabFq','Frequencies'],cbta:['tC','tabCb','CBTA']};
 const setTab=t=>{if(t===true)t='wx';if(t===false)t='hold';if(!TABS[t])t='hold';
   for(const[k,[b,pn]]of Object.entries(TABS)){$(b).setAttribute('aria-selected',k===t);$(pn).hidden=k!==t}
-  document.querySelector('header h1').textContent=TABS[t][2];document.querySelector('header p').style.visibility=t==='hold'?'visible':'hidden';
+  document.querySelector('header h1').textContent=TABS[t][2];document.body.classList.toggle('cbmode',t==='cbta');document.querySelector('header p').style.visibility=t==='hold'?'visible':'hidden';
   try{localStorage.setItem(KEY+'.tab',t)}catch(_){};if(t==='hold'&&P)draw(+$('scrub').value);if(t==='freq')loadFreqs()};
 // ---- CBTA notes sheet ----
 // Notes boxes hold text plus colour highlights: mark.r safety, mark.g good job, mark.b debrief
@@ -931,7 +947,7 @@ function cbText(){const f=CB.f,L=[];L.push('MALFUNCTIONS / PROCEDURAL INSTRUMENT
   CB.ev.forEach((e,i)=>{L.push('',`EVENT ${i+1}`,`CPG: ${e.CPGt||''}   MET: ${e.met||''}`);if(e.CPGn)L.push(nbText(e.CPGn));L.push(`PLT: ${e.PLTt||''}   MET: ${e.pmet||''}`);if(e.PLTn)L.push(nbText(e.PLTn))});
   return L.join('\n')}
 cbLoad();cbRender();
-$('cbAdd').onclick=()=>{CB.ev.push({});cbSave();cbRender()};
+$('cbAdd').onclick=$('cbAdd2').onclick=()=>{CB.ev.push({});cbSave();cbRender();const r=$('cbEvents').lastElementChild;if(r){r.scrollIntoView({block:'nearest'});const t=r.querySelector('input');if(t)t.focus()}};
 $('cbPrint').onclick=()=>{document.body.classList.add('printcb');window.print();setTimeout(()=>document.body.classList.remove('printcb'),500)};
 $('cbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(cbText());$('cbSaved').textContent='Copied to clipboard'}catch(_){$('cbSaved').textContent='Copy failed on this browser'}};
 for(const b of document.querySelectorAll('.hlbar button')){b.onmousedown=e=>e.preventDefault();b.onclick=()=>nbHilite(b.dataset.c)}
@@ -1123,6 +1139,9 @@ document.addEventListener('keydown',e=>{if($('tabCb').hidden)return;
 setInterval(()=>{if(!$('tabCb').hidden&&cbCur==='log')lgClockUI()},500);
 lgClockUI();lgPreview();
 try{cbSub(localStorage.getItem(KEY+'.cbsub')||'log')}catch(_){cbSub('log')}
+{let sh=true;try{sh=localStorage.getItem(KEY+'.cbside')!=='0'}catch(_){}
+ const ap=()=>{document.querySelector('.lggrid').classList.toggle('noside',!sh);$('lgHelp').setAttribute('aria-pressed',sh)};ap();
+ $('lgHelp').onclick=()=>{sh=!sh;try{localStorage.setItem(KEY+'.cbside',sh?'1':'0')}catch(_){}ap()}}
 // notes text size, datum 12 pt
 let FS=12;try{FS=+localStorage.getItem(KEY+'.cbfs')||12}catch(_){}
 const fsSet=v=>{FS=Math.max(8,Math.min(24,v));$('tabCb').style.setProperty('--cbfs',FS+'pt');$('fsV').textContent=FS+' pt';try{localStorage.setItem(KEY+'.cbfs',FS)}catch(_){}};
