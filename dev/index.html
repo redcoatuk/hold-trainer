@@ -242,6 +242,87 @@ details li{margin-bottom:4px}
 </div>
 <div id="tabCb" role="tabpanel" hidden>
 <style>
+#tabCb [hidden]{display:none!important}
+.cbnav{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 12px;background:var(--card);width:max-content;max-width:100%}
+.cbnav button{border:0;border-radius:0;min-height:40px;font-weight:700;padding:0 16px}
+.cbnav button[aria-selected=true]{background:var(--mag);color:#fff}
+.lgtop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:10px}
+.lgf{display:flex;gap:10px;flex-wrap:wrap}
+.lgf label{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:6px}
+.lgf input{font:15px "B612",sans-serif;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:10em;min-height:38px}
+.clock{display:flex;gap:6px;align-items:center}
+#lgMet{font:700 26px "B612 Mono",monospace;width:5.4em;text-align:center;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:2px 4px;min-height:44px}
+#lgMet.run{border-color:var(--hold);color:var(--hold)}
+kbd{font:11px "B612 Mono",monospace;border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--bg);color:var(--mute)}
+.lggrid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:1000px){.lggrid{grid-template-columns:minmax(0,1fr) 330px}}
+.lglist{background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:220px;max-height:max(260px,calc(100vh - 380px));overflow:auto;padding:6px}
+.lgempty{color:var(--mute);padding:14px;font-size:14px}
+.lgrow{display:flex;gap:8px;align-items:baseline;padding:4px 6px;border-radius:8px;font-size:15px}
+.lgrow:hover{background:var(--bg)}
+.lgrow.lgev{background:color-mix(in srgb,var(--dly) 20%,transparent);font-weight:700;margin-top:8px}
+.lgrow.edit{outline:2px dashed var(--mag)}
+.met{font:13px "B612 Mono",monospace;color:var(--mute);flex:none;min-width:4.4em}
+.who{font:700 11px "B612",sans-serif;padding:1px 5px;border-radius:5px;flex:none;border:1px solid var(--line)}
+.who.C{background:light-dark(#e3f0fb,#12304a);color:light-dark(#0b4f8a,#9fd0ff)}
+.who.P{background:light-dark(#fbe6ef,#4a1230);color:light-dark(#8a0b4f,#ffa6d2)}
+.pol{font-weight:700;flex:none;width:1em;text-align:center}.pol.p{color:light-dark(#2e7d32,#7ddc83)}.pol.m{color:var(--warn)}
+.chip{font:700 11px "B612 Mono",monospace;padding:1px 5px;border-radius:5px;background:var(--bg);border:1px solid var(--line);flex:none}
+.chip.t{border-color:var(--dly)}
+.txt{flex:1;white-space:pre-wrap;overflow-wrap:anywhere}
+.lgrow .txt{cursor:text}
+.lgrow button{min-height:26px;padding:0 6px;border:0;background:transparent;color:var(--mute);font-size:16px;flex:none}
+.lgrow button.star[aria-pressed=true]{color:var(--dly)}
+.lgin{margin-top:8px}
+#lgIn{width:100%;font:17px "B612",sans-serif;padding:12px;border:2px solid var(--mag);border-radius:10px;background:var(--card);color:var(--ink);margin-top:6px}
+.lgprev{display:flex;gap:6px;flex-wrap:wrap;min-height:24px;margin:6px 2px;font-size:13px;color:var(--mute);align-items:center}
+.qbar{display:flex;gap:4px;flex-wrap:wrap}
+.qbar button{min-height:32px;padding:0 8px;font:700 12px "B612 Mono",monospace;border-radius:7px}
+.qbar button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.qbar .gap{width:8px}
+.lgside{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;align-self:start;max-height:calc(100vh - 160px);overflow:auto}
+.lgside h4{margin:0 0 6px;font-size:14px}
+.lgside table{border-collapse:collapse;width:100%;margin-bottom:12px}
+.lgside td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.lgside td:first-child{font-family:"B612 Mono",monospace;font-weight:700}
+details.cp{border-bottom:1px solid var(--line);padding:4px 0}
+details.cp summary{cursor:pointer;display:list-item}
+details.cp ul{margin:4px 0 6px;padding-left:18px}
+details.cp .q{color:var(--hold)}
+.seg3{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg3 button{border:0;border-radius:0}
+.seg3 button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.db{display:grid;gap:12px}
+.dbc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.dbc h3{margin:0 0 8px;font-size:18px}
+.dbc h4{margin:12px 0 4px;font-size:15px}
+.dbc p{margin:4px 0}
+.dbq{margin:2px 0 6px 0;padding-left:20px;color:var(--hold);font-size:14px}
+.dbn{display:flex;gap:8px;align-items:baseline;padding:2px 0;font-size:15px}
+.dbk{border-left:3px solid var(--dly);padding:4px 0 4px 10px;margin:8px 0}
+.dbt{border-collapse:collapse;font-size:14px;margin-top:4px}
+.dbt th,.dbt td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+.dbt td:first-child,.dbt th:first-child{text-align:left}
+.dbt td.hi{background:color-mix(in srgb,var(--warn) 22%,transparent);font-weight:700}
+.mute{color:var(--mute)}
+.ref{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.ref{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ref .wide{grid-column:1/-1}}
+.ref h3{margin:0 0 8px;font-size:18px}
+.ref table{border-collapse:collapse;width:100%;font-size:14px}
+.ref th,.ref td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+.ref th{background:var(--bg)}
+.ref ul,.ref ol{margin:4px 0;padding-left:20px;font-size:14px}
+.ref .cps{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+.ref .cps details{border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.ref .cps summary{cursor:pointer;font-weight:700}
+@media print{
+  body.printdb header,body.printdb .tabs,body.printdb #upd,body.printdb .devbar,body.printdb .cbnav,body.printdb .cbbar,body.printdb [role=tabpanel]:not(#tabCb):not(#cbvDb){display:none!important}
+  body.printdb .wrap{padding:0;max-width:none}
+  body.printdb .dbc{break-inside:avoid;border-color:#999}
+  body.printcb .cbnav{display:none!important}
+}
+</style>
+<style>
 #tabCb{max-width:1240px;margin:0 auto}
 .cbbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .cbbar .sp{flex:1}
@@ -270,7 +351,7 @@ details li{margin-bottom:4px}
 @media(max-width:760px){.hdr{grid-template-columns:1fr 1.4fr}.hdr .k{justify-content:flex-start}.ev{grid-template-columns:1fr}.ev>div:first-child{border-right:0;border-bottom:1px dashed #666}}
 @media print{
   @page{size:A4 landscape;margin:10mm}
-  body.printcb header,body.printcb .tabs,body.printcb #upd,body.printcb .cbbar,body.printcb .evtools,body.printcb [role=tabpanel]:not(#tabCb){display:none!important}
+  body.printcb header,body.printcb .tabs,body.printcb #upd,body.printcb .cbbar,body.printcb .evtools,body.printcb [role=tabpanel]:not(#tabCb):not(.cbsub){display:none!important}
   body.printcb .wrap{padding:0;max-width:none}
   body.printcb .sheet{border:0;padding:0}
   body.printcb .ev textarea{border:0;background:transparent;resize:none;overflow:hidden;min-height:62mm}
@@ -281,6 +362,45 @@ details li{margin-bottom:4px}
   body.printcb .ev{break-inside:avoid}
 }
 </style>
+<nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtLog" aria-selected="true" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtSheet" aria-selected="false" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav>
+<section id="cbvLog" class="cbsub" role="tabpanel" aria-labelledby="cbtLog">
+  <div class="lgtop">
+    <div class="lgf"><label>Sortie <input class="f" data-cf="sortie" aria-label="Sortie"></label><label>CPG <input class="f" data-cf="cpg" aria-label="CPG name"></label><label>Pilot <input class="f" data-cf="pilot" aria-label="Pilot name"></label></div>
+    <div class="clock"><input id="lgMet" class="mono" value="--:--" aria-label="Sortie clock (MET). Click to set, type mm:ss and press Enter" title="Click to set the clock (mm:ss or h:mm:ss)"><button id="lgGo" type="button">Start <kbd>F8</kbd></button><button id="lgReset" type="button">Reset</button></div>
+  </div>
+  <div class="lggrid">
+    <div class="lgmain">
+      <div id="lgList" class="lglist" aria-label="Sortie notes"></div>
+      <div class="lgin">
+        <div class="qbar" id="lgQ" aria-label="Quick tags"></div>
+        <input id="lgIn" autocomplete="off" spellcheck="true" aria-describedby="lgPrev" placeholder="e.g.  p fpm - 150 ft high at the IAF      (Enter to add, ↑ to edit the last note)">
+        <div id="lgPrev" class="lgprev" aria-live="polite"></div>
+      </div>
+      <div class="cbbar"><button id="lgCopy" type="button">Copy notes</button><button id="lgNew" type="button">New sortie</button><span class="sp"></span><small id="lgSaved" class="cbsaved"></small></div>
+    </div>
+    <aside class="lgside" aria-label="Shorthand and competencies">
+      <h4>Shorthand (at the start of a note)</h4>
+      <table><tbody>
+        <tr><td>c&nbsp;/&nbsp;p</td><td>CPG / Pilot (leave out for both crew)</td></tr>
+        <tr><td>saw fpm …</td><td>Competency codes, one or more</td></tr>
+        <tr><td>+ / -</td><td>Went well / to improve</td></tr>
+        <tr><td>*</td><td>Key point for the debrief (start or end)</td></tr>
+        <tr><td>!</td><td>Malfunction or event (starts a new section)</td></tr>
+        <tr><td>#thr #err #uas</td><td>TEM: threat, error, undesired aircraft state (anywhere)</td></tr>
+        <tr><td>#slip #lapse #rbm #kbm #viol #perc</td><td>Error cause: slip, lapse, rule-based or knowledge-based mistake, violation, perception (anywhere)</td></tr>
+        <tr><td><kbd>F8</kbd></td><td>Start / pause the clock</td></tr>
+        <tr><td><kbd>↑</kbd> <kbd>Esc</kbd></td><td>Edit last note / cancel</td></tr>
+      </tbody></table>
+      <h4>Competencies</h4>
+      <div id="lgComps"></div>
+    </aside>
+  </div>
+</section>
+<section id="cbvDb" class="cbsub" role="tabpanel" aria-labelledby="cbtDb" hidden>
+  <div class="cbbar"><span class="seg3" role="group" aria-label="Group notes by"><button type="button" data-g="ev">By event</button><button type="button" data-g="comp">By competency</button><button type="button" data-g="crew">By crew</button></span><button id="dbCopy" type="button">Copy debrief</button><button id="dbPrint" type="button">Print / save PDF</button><button id="dbFill" type="button">Fill written sheet</button><span class="sp"></span><small id="dbMsg" class="cbsaved"></small></div>
+  <div id="dbOut" class="db"></div>
+</section>
+<section id="cbvSheet" class="cbsub" role="tabpanel" aria-labelledby="cbtSheet" hidden>
 <div class="cbbar">
   <button id="cbAdd" type="button">+ Add event row</button>
   <button id="cbPrint" type="button">Print / save PDF</button>
@@ -303,6 +423,8 @@ details li{margin-bottom:4px}
   </div>
   <div id="cbEvents"></div>
 </div>
+</section>
+<section id="cbvRef" class="cbsub" role="tabpanel" aria-labelledby="cbtRef" hidden><div id="refOut" class="ref"></div></section>
 </div>
 </div>
 
@@ -317,7 +439,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.1';
+const APP_V='2026-12-15.2';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -765,12 +887,12 @@ function cbRender(){
   for(const inp of document.querySelectorAll('#cbSheet .hdr input')){if(inp.type==='checkbox'){inp.checked=!!CB.f[inp.dataset.f];inp.onchange=()=>{CB.f[inp.dataset.f]=inp.checked;cbSave()}}else{inp.value=CB.f[inp.dataset.f]||'';inp.oninput=()=>{CB.f[inp.dataset.f]=inp.value;cbSave()}}}
   const box=$('cbEvents');box.innerHTML='';
   CB.ev.forEach((e,i)=>{const row=el('div','ev');
-    const side=(who,withMet)=>{const d=el('div'),h=el('div','evh');if(!withMet)h.style.gridTemplateColumns='minmax(0,1fr)';
+    const side=(who,withMet)=>{const d=el('div'),h=el('div','evh'),mk=who==='CPG'?'met':'pmet';
       const l1=el('label');l1.append(el('span','hl','Malfunction/Event '+who));const t1=el('input');t1.value=e[who+'t']||'';t1.oninput=()=>{e[who+'t']=t1.value;cbSave()};t1.setAttribute('aria-label','Malfunction or event '+who);l1.append(t1);h.append(l1);
-      if(withMet){const l2=el('label');l2.append(el('span','hl','MET'));const t2=el('input');t2.value=e.met||'';t2.oninput=()=>{e.met=t2.value;cbSave()};t2.setAttribute('aria-label','MET');l2.append(t2);h.append(l2)}
+      if(withMet){const l2=el('label');l2.append(el('span','hl','MET'));const t2=el('input');t2.value=e[mk]||'';t2.oninput=()=>{e[mk]=t2.value;cbSave()};t2.setAttribute('aria-label',who+' MET');l2.append(t2);h.append(l2)}
       const ta=el('textarea');ta.value=e[who+'n']||'';ta.placeholder='Notes for the debrief…';ta.oninput=()=>{e[who+'n']=ta.value;cbSave()};ta.setAttribute('aria-label',who+' notes');
       d.append(h,ta);return d};
-    row.append(side('CPG',true),side('PLT',false));
+    row.append(side('CPG',true),side('PLT',true));
     if(CB.ev.length>1){const tools=el('div','evtools');tools.style.gridColumn='1/-1';const rm=el('button',null,'Remove this row');rm.type='button';
       rm.onclick=()=>{if(rm.dataset.sure){CB.ev.splice(i,1);cbSave();cbRender()}else{rm.dataset.sure=1;rm.textContent='Tap again to remove';setTimeout(()=>{rm.textContent='Remove this row';delete rm.dataset.sure},3000)}};tools.append(rm);row.append(tools)}
     box.append(row)});
@@ -779,13 +901,196 @@ function cbText(){const f=CB.f,L=[];L.push('MALFUNCTIONS / PROCEDURAL INSTRUMENT
   L.push(`Date: ${f.date||''}   Sortie/LCT: ${f.sortieA||''} / ${f.sortieB||''}   Sortie: ${f.sortie||''}`);
   L.push(`On motion: ${f.onA||''} / ${f.onB||''}   Entry IMC: ${f.entryImc||''}   CPG: ${f.cpg||''}${f.acCpg?' (A/C)':''}`);
   L.push(`Off motion: ${f.offA||''} / ${f.offB||''}   Exit IMC: ${f.exitImc||''}   Pilot: ${f.pilot||''}${f.acPlt?' (A/C)':''}`);
-  CB.ev.forEach((e,i)=>{L.push('',`EVENT ${i+1}`,`CPG: ${e.CPGt||''}   MET: ${e.met||''}`);if(e.CPGn)L.push(e.CPGn);L.push(`PLT: ${e.PLTt||''}`);if(e.PLTn)L.push(e.PLTn)});
+  CB.ev.forEach((e,i)=>{L.push('',`EVENT ${i+1}`,`CPG: ${e.CPGt||''}   MET: ${e.met||''}`);if(e.CPGn)L.push(e.CPGn);L.push(`PLT: ${e.PLTt||''}   MET: ${e.pmet||''}`);if(e.PLTn)L.push(e.PLTn)});
   return L.join('\n')}
 cbLoad();cbRender();
 $('cbAdd').onclick=()=>{CB.ev.push({});cbSave();cbRender()};
 $('cbPrint').onclick=()=>{document.body.classList.add('printcb');window.print();setTimeout(()=>document.body.classList.remove('printcb'),500)};
 $('cbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(cbText());$('cbSaved').textContent='Copied to clipboard'}catch(_){$('cbSaved').textContent='Copy failed on this browser'}};
 $('cbNew').onclick=()=>{const b=$('cbNew');if(b.dataset.sure){CB=cbBlank();cbSave();cbRender();b.textContent='New sheet';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Clear all? Tap again';setTimeout(()=>{b.textContent='New sheet';delete b.dataset.sure},3000)}};
+// ---- CBTA live notes, debrief and reference ----
+// Observable behaviours paraphrased from ICAO Doc 9868 (PANS-TRG) pilot competency framework
+const COMPS=[
+ ['APK','Application of Knowledge',['Knows limitations and systems and how they interact','Knows the published operating instructions','Knows the physical environment, airspace and route, weather, airfields and infrastructure','Knows the applicable rules and regulations','Knows where to find the information needed','Shows interest in learning and keeps knowledge up to date','Applies knowledge effectively'],['What did you know about that system or procedure at the time?','Where would you find that information?']],
+ ['PRO','Application of Procedures and Compliance with Regulations',['Identifies where to find procedures and regulations','Applies SOPs, checklists and drills in a timely way','Follows SOPs unless a higher degree of safety dictates otherwise','Operates aircraft systems and equipment correctly','Monitors aircraft system status','Complies with ATC clearances and regulations','Applies relevant procedural knowledge'],['What does the procedure or checklist say here?','What made you choose that procedure?']],
+ ['COM','Communication',['Makes sure the recipient is ready and able to receive','Chooses what, when, how and with whom to communicate','Conveys messages clearly, accurately and concisely','Confirms the recipient has understood','Listens actively and shows understanding','Asks relevant and effective questions','Uses appropriate escalation to resolve deviations','Uses standard phraseology and procedures','Reads, interprets and prepares documents accurately','Uses and reads non-verbal communication appropriately'],['What did you understand the other crew member to mean?','How did you confirm that was understood?']],
+ ['FPA','Flight Path Management, Automation',['Controls the aircraft using automation accurately and smoothly','Detects deviations from the desired path and takes action','Manages the flight path to achieve best performance','Maintains the desired path with automation while managing other tasks','Selects the right level and mode of automation for the phase and workload','Monitors automation, including engagement and mode changes'],['What mode was the aircraft in, and how did you know?','What were you expecting the automation to do?']],
+ ['FPM','Flight Path Management, Manual Control',['Controls the aircraft manually, accurately and smoothly','Detects deviations from the desired path and takes action','Manages the flight path by manual control to achieve best performance','Maintains the desired path manually while managing other tasks','Uses flight guidance and displays appropriately','Monitors flight guidance systems effectively'],['What were you looking at when it started to drift?','What would you change in your scan?']],
+ ['LTW','Leadership and Teamwork',['Encourages participation and open communication','Shows initiative and gives direction when needed','Involves others in planning','Considers others’ inputs; gives and receives feedback constructively','Addresses and resolves conflicts and disagreements','Shows decisive leadership when needed','Accepts responsibility for decisions and actions','Carries out instructions when directed','Applies effective intervention strategies'],['Who was making the decisions at that point?','How did you use the other crew member?']],
+ ['PSD','Problem Solving and Decision Making',['Identifies, assesses and manages threats and errors in good time','Seeks accurate and adequate information from the right sources','Identifies and verifies what went wrong and why','Perseveres in working through problems while keeping safety first','Uses appropriate and timely decision-making processes','Sets priorities appropriately','Identifies and considers options','Monitors, reviews and adapts decisions as required','Adapts when there is no guidance or procedure','Shows resilience when things go unexpectedly'],['What options did you consider?','What made you choose that one?']],
+ ['SAW','Situation Awareness and Management of Information',['Monitors and assesses the state of the aircraft and its systems','Monitors and assesses energy state and the anticipated flight path','Monitors and assesses the environment as it affects the operation','Validates information and checks for gross errors','Keeps aware of the people involved in or affected by the operation','Develops contingency plans based on potential threats','Recognises and responds to signs of reduced situation awareness'],['What was your picture at that point?','What did you notice first, and when?']],
+ ['WLM','Workload Management',['Exercises self-control in all situations','Plans, prioritises and schedules tasks effectively','Manages time efficiently when carrying out tasks','Offers and gives assistance','Delegates tasks','Seeks and accepts assistance when appropriate','Monitors, reviews and cross-checks actions conscientiously','Verifies that tasks are completed to the expected outcome','Manages and recovers from interruptions, distractions, variations and failures'],['What were you doing just before that?','What could you have delegated, delayed or dropped?']]];
+const CMAP=Object.fromEntries(COMPS.map(c=>[c[0],c]));
+const TEMT={thr:'Threat',err:'Error',uas:'UAS'};
+const TEMQ={thr:'When did you first identify that threat, and what was your plan for it?',err:'Who spotted the error, and how?',uas:'How did you recognise the undesired state, and how did you get out of it?'};
+const CAUSE={slip:'Slip',lapse:'Lapse',rbm:'Rule-based mistake',kbm:'Knowledge-based mistake',viol:'Violation',perc:'Perception'};
+const CAUSEQ={slip:'What was taking your attention just then?',lapse:'What interrupted you before that step?',rbm:'Which procedure were you applying, and why that one?',kbm:'What did you think was happening at the time?',viol:'What led you to depart from the SOP there?',perc:'What were the instruments telling you, compared with what you felt or saw?'};
+const WHOK={c:'C',cpg:'C',p:'P',plt:'P',pilot:'P',crew:''};
+const WHON={C:'CPG',P:'PLT','':'Crew'};
+const LGK=KEY+'.cbtalog';
+let LG=null,lgEdit=null,DBG='ev';
+function lgBlank(){return{n:[],clk:{acc:0,st:null},seq:1}}
+function lgLoad(){try{LG=JSON.parse(localStorage.getItem(LGK))||lgBlank()}catch(_){LG=lgBlank()}if(!Array.isArray(LG.n))LG.n=[];if(!LG.clk)LG.clk={acc:0,st:null};if(!LG.seq)LG.seq=LG.n.reduce((m,n)=>Math.max(m,n.id||0),0)+1;
+  try{DBG=localStorage.getItem(KEY+'.cbdbg')||'ev'}catch(_){}}
+function lgSave(){try{localStorage.setItem(LGK,JSON.stringify(LG));$('lgSaved').textContent='Saved on this device '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}catch(_){$('lgSaved').textContent='Could not save on this device'}}
+const metNow=()=>{const c=LG.clk;return c.acc+(c.st?(Date.now()-c.st)/1000:0)};
+const clkUsed=()=>LG.clk.st!=null||LG.clk.acc>0;
+const fmtMet=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(x).padStart(2,'0')};
+const stamp=n=>n.met!=null?fmtMet(n.met):new Date(n.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+function parseNote(raw){
+  const r={who:'',comp:[],pol:'',tem:'',cause:'',key:false,ev:false,txt:''};let s=raw.trim(),wset=false;
+  if(s.startsWith('!')){r.ev=true;s=s.slice(1).trim()}
+  const toks=s?s.split(/\s+/):[];let i=0;
+  const tag=t=>{const T=t.toUpperCase();if(CMAP[T]){if(!r.comp.includes(T))r.comp.push(T);return true}
+    if(t[0]==='#'){const k=t.slice(1).toLowerCase();if(CMAP[k.toUpperCase()])return tag(k);if(TEMT[k]){r.tem=k;return true}if(CAUSE[k]){r.cause=k;return true}}return false};
+  for(;i<toks.length;i++){const t=toks[i],lo=t.toLowerCase();
+    if(!wset&&lo in WHOK){r.who=WHOK[lo];wset=true;continue}
+    if(t==='+'){r.pol='+';continue}if(t==='-'||t==='−'){r.pol='-';continue}if(t==='*'){r.key=true;continue}
+    const m=t.match(/^([+\-*]+)(\S*)$/);if(m&&(m[2]===''||tag(m[2]))){for(const ch of m[1]){if(ch==='*')r.key=true;else r.pol=ch}continue}
+    if(tag(t))continue;break}
+  const out=[];for(const w of toks.slice(i)){if(/^#\w+$/.test(w)&&tag(w))continue;if(w==='*'){r.key=true;continue}out.push(w)}
+  r.txt=out.join(' ');return r}
+function chipsFor(n,box){
+  if(n.who)box.append(el('span','who '+n.who,WHON[n.who]));
+  if(n.pol)box.append(el('span','pol '+(n.pol==='+'?'p':'m'),n.pol==='+'?'+':'−'));
+  for(const c of n.comp)box.append(Object.assign(el('span','chip',c),{title:CMAP[c][1]}));
+  if(n.tem)box.append(el('span','chip t',TEMT[n.tem]));if(n.cause)box.append(el('span','chip t',CAUSE[n.cause]))}
+function lgPreview(){const v=$('lgIn').value,b=$('lgPrev');b.innerHTML='';
+  if(lgEdit!=null)b.append(el('b',null,'Editing a note: Enter to save, Esc to cancel. '));
+  if(!v.trim()){if(lgEdit==null)b.append(el('span',null,clkUsed()?'':'Tip: start the clock at on-motion (F8) so notes are stamped with sortie time.'));lgQSync({});return}
+  const p=parseNote(v);if(p.ev)b.append(el('span','chip t','EVENT'));if(p.key)b.append(el('span','chip t','★ key point'));chipsFor(p,b);b.append(el('span',null,p.txt?'→ '+p.txt:''));lgQSync(p)}
+function lgRow(n){const r=el('div','lgrow'+(n.ev?' lgev':'')+(n.key?' key':'')+(lgEdit===n.id?' edit':''));
+  r.append(el('span','met',stamp(n)));const cb=el('span');cb.style.display='contents';chipsFor(n,cb);r.append(cb);
+  const t=el('span','txt',(n.ev?'⚠ ':'')+n.txt);t.title='Click to edit';t.onclick=()=>lgStartEdit(n.id);r.append(t);
+  const st=el('button','star',n.key?'★':'☆');st.type='button';st.setAttribute('aria-pressed',!!n.key);st.setAttribute('aria-label','Key point');st.title='Key point for the debrief';
+  st.onclick=()=>{n.key=!n.key;n.raw=lgRaw(n);lgSave();lgRenderList()};r.append(st);
+  const d=el('button',null,'×');d.type='button';d.setAttribute('aria-label','Delete note');d.title='Delete';
+  d.onclick=()=>{if(d.dataset.sure){LG.n=LG.n.filter(x=>x!==n);lgSave();lgRenderList()}else{d.dataset.sure=1;d.textContent='Delete?';d.style.color='var(--warn)';setTimeout(()=>{if(d.isConnected){d.textContent='×';delete d.dataset.sure;d.style.color=''}},3000)}};r.append(d);return r}
+function lgRaw(n){const a=[];if(n.ev)a.push('!');if(n.who)a.push(n.who==='C'?'c':'p');a.push(...n.comp.map(c=>c.toLowerCase()));if(n.pol)a.push(n.pol);if(n.key)a.push('*');a.push(n.txt);if(n.tem)a.push('#'+n.tem);if(n.cause)a.push('#'+n.cause);return a.join(' ')}
+function lgRenderList(scroll){const box=$('lgList'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.innerHTML='';
+  if(!LG.n.length){const e=el('div','lgempty');e.innerHTML='No notes yet. Type in the box below and press <kbd>Enter</kbd>. Start a line with <b>!</b> to mark a malfunction or event; the notes after it belong to that event.';box.append(e)}
+  for(const n of LG.n)box.append(lgRow(n));if(scroll||atEnd)box.scrollTop=box.scrollHeight}
+function lgStartEdit(id){const n=LG.n.find(x=>x.id===id);if(!n)return;lgEdit=id;$('lgIn').value=n.raw||lgRaw(n);$('lgIn').focus();lgPreview();lgRenderList()}
+function lgCancelEdit(){lgEdit=null;$('lgIn').value='';lgPreview();lgRenderList()}
+function lgSubmit(){const raw=$('lgIn').value;if(!raw.trim()){if(lgEdit!=null)lgCancelEdit();return}const p=parseNote(raw);if(!p.txt)return;
+  if(lgEdit!=null){const n=LG.n.find(x=>x.id===lgEdit);if(n)Object.assign(n,p,{raw});lgEdit=null}
+  else LG.n.push({id:LG.seq++,t:new Date().toISOString(),met:clkUsed()?Math.floor(metNow()):null,raw,...p});
+  lgSave();$('lgIn').value='';lgPreview();lgRenderList(true)}
+// quick-tag buttons toggle a token at the start of the note
+const QT=[['c','CPG'],['p','PLT'],null,['+','+'],['-','−'],['*','★'],['!','Event'],null,...COMPS.map(c=>[c[0].toLowerCase(),c[0]])];
+function lgQSync(p){for(const b of document.querySelectorAll('#lgQ button')){const k=b.dataset.k;let on=false;
+  if(k==='c')on=p.who==='C';else if(k==='p')on=p.who==='P';else if(k==='+'||k==='-')on=p.pol===k;else if(k==='*')on=!!p.key;else if(k==='!')on=!!p.ev;else on=!!(p.comp&&p.comp.includes(k.toUpperCase()));b.setAttribute('aria-pressed',on)}}
+function lgQToggle(k){const inp=$('lgIn');let p=parseNote(inp.value);
+  if(k==='c')p.who=p.who==='C'?'':'C';else if(k==='p')p.who=p.who==='P'?'':'P';else if(k==='+'||k==='-')p.pol=p.pol===k?'':k;else if(k==='*')p.key=!p.key;else if(k==='!')p.ev=!p.ev;
+  else{const C=k.toUpperCase();p.comp=p.comp.includes(C)?p.comp.filter(x=>x!==C):[...p.comp,C]}
+  inp.value=lgRaw(p)+(p.txt?'':' ');inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);lgPreview()}
+// clock
+function lgClockUI(){const m=$('lgMet');if(document.activeElement!==m)m.value=clkUsed()?fmtMet(metNow()):'--:--';m.classList.toggle('run',LG.clk.st!=null);
+  $('lgGo').firstChild.textContent=LG.clk.st!=null?'Pause ':clkUsed()?'Resume ':'Start '}
+function lgClockToggle(){const c=LG.clk;if(c.st!=null){c.acc+=(Date.now()-c.st)/1000;c.st=null}else c.st=Date.now();lgSave();lgClockUI();lgPreview()}
+function lgClockSet(v){const p=v.trim().split(':').map(Number);if(!p.length||p.some(isNaN))return false;let s=0;for(const x of p)s=s*60+x;if(p.length===1)s*=60;LG.clk.acc=s;if(LG.clk.st!=null)LG.clk.st=Date.now();lgSave();return true}
+function lgText(){const f=CB.f,L=[`SORTIE NOTES  ${f.date||new Date().toLocaleDateString()}  ${f.sortie||''}`.trim(),`CPG: ${f.cpg||''}   Pilot: ${f.pilot||''}`,''];
+  for(const n of LG.n){const tg=[n.who?WHON[n.who]:'',n.pol==='+'?'+':n.pol==='-'?'-':'',...n.comp,n.tem?TEMT[n.tem]:'',n.cause?CAUSE[n.cause]:''].filter(Boolean).join(' ');
+    L.push((n.ev?'\n':'')+`${stamp(n).padEnd(8)}${n.ev?'EVENT: ':''}${n.key?'* ':''}${tg?'['+tg+'] ':''}${n.txt}`)}return L.join('\n')}
+// ---- debrief ----
+const nLine=(n,box)=>{const d=el('div','dbn');d.append(el('span','met',stamp(n)));const c=el('span');c.style.display='contents';chipsFor(n,c);d.append(c,el('span','txt',(n.key?'★ ':'')+n.txt));box.append(d);return d};
+const nText=n=>{const tg=[n.who?WHON[n.who]:'',...n.comp,n.tem?TEMT[n.tem]:'',n.cause?CAUSE[n.cause]:''].filter(Boolean).join(' ');return `  ${stamp(n)}  ${n.pol==='+'?'+ ':n.pol==='-'?'- ':''}${tg?'['+tg+'] ':''}${n.txt}`};
+function nQs(n){const q=[];for(const c of n.comp.slice(0,2))q.push(CMAP[c][3][0]);if(n.tem)q.push(TEMQ[n.tem]);if(n.cause)q.push(CAUSEQ[n.cause]);
+  if(n.tem==='err'||n.cause)q.push('Did you know what to do and not do it, or did you think you were doing the right thing?');
+  if(!q.length)q.push('Talk me through what happened there.','Which competency would have stopped it earlier?');return[...new Set(q)]}
+function dbGroups(){const N=LG.n.filter(n=>!n.ev),G=[];
+  if(DBG==='comp'){for(const c of COMPS){const a=N.filter(n=>n.comp.includes(c[0]));if(a.length)G.push({t:c[0]+' · '+c[1],n:a})}const u=N.filter(n=>!n.comp.length);if(u.length)G.push({t:'No competency tagged',n:u})}
+  else if(DBG==='crew'){for(const w of['C','P','']){const a=N.filter(n=>n.who===w);if(a.length)G.push({t:w===''?'Crew':(WHON[w]+(CB.f[w==='C'?'cpg':'pilot']?' · '+CB.f[w==='C'?'cpg':'pilot']:'')),n:a})}}
+  else{let cur={t:'Before the first event',n:[]};G.push(cur);for(const n of LG.n){if(n.ev){cur={t:stamp(n)+'  '+n.txt+(n.who?' ('+WHON[n.who]+')':''),n:[]};G.push(cur)}else cur.n.push(n)}return G.filter((g,i)=>g.n.length||i>0)}
+  return G}
+function dbCounts(){const t={};for(const c of COMPS)t[c[0]]={C:[0,0,0],P:[0,0,0],'':[0,0,0]};
+  for(const n of LG.n){if(n.ev)continue;for(const c of n.comp){const a=t[c][n.who];a[n.pol==='+'?0:n.pol==='-'?1:2]++}}return t}
+function dbRender(){const out=$('dbOut');out.innerHTML='';for(const b of document.querySelectorAll('#cbvDb .seg3 button'))b.setAttribute('aria-pressed',b.dataset.g===DBG);
+  const f=CB.f,notes=LG.n.filter(n=>!n.ev);
+  const hd=el('div','dbc');hd.append(el('h3',null,'Debrief'+(f.sortie?' · '+f.sortie:'')));hd.append(el('p','mute',[f.date,f.cpg&&'CPG '+f.cpg,f.pilot&&'Pilot '+f.pilot,notes.length+' notes, '+LG.n.filter(n=>n.ev).length+' events'].filter(Boolean).join(' · ')));out.append(hd);
+  if(!LG.n.length){hd.append(el('p',null,'No notes yet. Take notes on the Live notes page and they appear here as a debrief running order.'));return}
+  // competency summary
+  const cnt=dbCounts(),used=COMPS.filter(c=>Object.values(cnt[c[0]]).some(a=>a[0]+a[1]+a[2]));
+  if(used.length){const card=el('div','dbc');card.append(el('h3',null,'Competencies observed'));const tb=el('table','dbt');
+    tb.innerHTML='<thead><tr><th>Competency</th><th>CPG</th><th>PLT</th><th>Crew</th></tr></thead>';const bd=el('tbody');
+    const neg=used.map(c=>['C','P',''].reduce((s,w)=>s+cnt[c[0]][w][1],0)),mx=Math.max(...neg);
+    used.forEach((c,i)=>{const tr=el('tr');tr.append(Object.assign(el('td',null,c[0]+' '+c[1]),{}));for(const w of['C','P','']){const a=cnt[c[0]][w];const td=el('td',null,[a[0]&&a[0]+' +',a[1]&&a[1]+' −',a[2]&&a[2]+' ·'].filter(Boolean).join('  '));if(a[1]&&a[1]===mx&&mx>0)td.className='hi';tr.append(td)}bd.append(tr)});
+    tb.append(bd);card.append(tb);const top=used.map((c,i)=>[c[0],neg[i]]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    if(top.length)card.append(el('p','mute','Most "to improve" notes: '+top.map(x=>x[0]+' ('+x[1]+')').join(', ')+'. Look for the root cause before picking your key points.'));out.append(card)}
+  // running order
+  const ro=el('div','dbc');ro.append(el('h3',null,'Running order'));
+  ro.append(el('h4',null,'1. Open'));const q1=el('ul','dbq');for(const q of['What went well?','Talk me through the sortie from your point of view.','How would you grade that against the standard?'])q1.append(el('li',null,q));ro.append(q1);
+  const good=notes.filter(n=>n.pol==='+');if(good.length){ro.append(el('p','mute','Went well:'));good.forEach(n=>nLine(n,ro))}
+  ro.append(el('h4',null,'2. Key points'));const keys=notes.filter(n=>n.key);
+  if(!keys.length)ro.append(el('p','mute','No key points starred yet. Star 2–3 notes (☆ in the log, or start a note with *).'));
+  else{if(keys.length>3)ro.append(el('p','mute',keys.length+' key points starred. Two or three usually stick best.'));
+    keys.forEach((n,i)=>{const k=el('div','dbk');k.append(el('b',null,'Key point '+(i+1)));nLine(n,k);const ul=el('ul','dbq');nQs(n).forEach(q=>ul.append(el('li',null,q)));k.append(ul);ro.append(k)})}
+  ro.append(el('h4',null,'3. Threats and errors'));const q3=el('ul','dbq');for(const q of['What threats did you identify in the brief? What came up that you hadn’t planned for?','Where did errors happen? Who spotted them, and how?','Did anything reach an undesired state? How did you get out of it?','Which competency would have stopped it earlier?'])q3.append(el('li',null,q));ro.append(q3);
+  const tem=notes.filter(n=>n.tem||n.cause);tem.forEach(n=>nLine(n,ro));
+  ro.append(el('h4',null,'4. Close'));const q4=el('ul','dbq');for(const q of['What did you not notice until afterwards?','What would a perfect version of that have looked like?','What will you take into the next sortie?'])q4.append(el('li',null,q));ro.append(q4);
+  out.append(ro);
+  // all notes grouped
+  const all=el('div','dbc');all.append(el('h3',null,'All notes '+({ev:'by event',comp:'by competency',crew:'by crew'}[DBG])));
+  for(const g of dbGroups()){all.append(el('h4',null,g.t));if(!g.n.length)all.append(el('p','mute','No notes.'));g.n.forEach(n=>nLine(n,all))}out.append(all)}
+function dbText(){const f=CB.f,notes=LG.n.filter(n=>!n.ev),L=[`DEBRIEF  ${f.date||''}  ${f.sortie||''}`.trim(),`CPG: ${f.cpg||''}   Pilot: ${f.pilot||''}`];
+  const cnt=dbCounts(),rows=COMPS.filter(c=>Object.values(cnt[c[0]]).some(a=>a[0]+a[1]+a[2]));
+  if(rows.length){L.push('','COMPETENCIES OBSERVED (+ went well, - to improve)');for(const c of rows){L.push(`  ${c[0]}  `+['C','P',''].map(w=>{const a=cnt[c[0]][w];return `${WHON[w]} ${a[0]}+ ${a[1]}-`+(a[2]?` ${a[2]}`:'')}).join('   '))}}
+  const good=notes.filter(n=>n.pol==='+');if(good.length){L.push('','WENT WELL');good.forEach(n=>L.push(nText(n)))}
+  const keys=notes.filter(n=>n.key);if(keys.length){L.push('','KEY POINTS');keys.forEach((n,i)=>{L.push(`${i+1}.${nText(n).slice(1)}`);nQs(n).forEach(q=>L.push('     ? '+q))})}
+  L.push('',`ALL NOTES ${({ev:'BY EVENT',comp:'BY COMPETENCY',crew:'BY CREW'}[DBG])}`);for(const g of dbGroups()){L.push('',g.t);g.n.forEach(n=>L.push(nText(n)))}return L.join('\n')}
+function dbFill(){const evs=[];let cur=null;
+  for(const n of LG.n){if(n.ev){cur={n,C:[],P:[]};evs.push(cur);continue}if(!cur)continue;const line=`${stamp(n)} ${n.pol==='+'?'+ ':n.pol==='-'?'- ':''}${n.comp.length?'['+n.comp.join(' ')+'] ':''}${n.txt}`;if(n.who!=='P')cur.C.push(line);if(n.who!=='C')cur.P.push(line)}
+  if(!evs.length){$('dbMsg').textContent='No events in the log yet. Start a note with ! to mark a malfunction or event.';return}
+  const b=$('dbFill'),has=CB.ev.some(e=>Object.values(e).some(v=>v));
+  if(has&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Replace sheet rows? Tap again';setTimeout(()=>{b.textContent='Fill written sheet';delete b.dataset.sure},3000);return}
+  b.textContent='Fill written sheet';delete b.dataset.sure;
+  CB.ev=evs.map(e=>({CPGt:e.n.who!=='P'?e.n.txt:'',PLTt:e.n.who!=='C'?e.n.txt:'',met:stamp(e.n),pmet:stamp(e.n),CPGn:e.C.join('\n'),PLTn:e.P.join('\n')}));cbSave();cbRender();cbSub('sheet')}
+// ---- reference ----
+function refRender(){const o=$('refOut');if(o.childElementCount)return;
+  const cp=el('div','dbc wide');cp.append(el('h3',null,'The 9 competencies and observable behaviours'));cp.append(el('p','mute','Grade what you saw. Look for the root cause: a height bust shows as FPM, but the cause may be WLM or SAW. Observable behaviours paraphrased from ICAO Doc 9868 (PANS-TRG).'));
+  const g=el('div','cps');for(const c of COMPS){const d=el('details');d.append(el('summary',null,c[0]+' · '+c[1]));const ul=el('ul');c[2].forEach(x=>ul.append(el('li',null,x)));d.append(ul,el('b',null,'Debrief questions'));const q=el('ul','dbq');c[3].forEach(x=>q.append(el('li',null,x)));d.append(q);g.append(d)}cp.append(g);o.append(cp);
+  const card=(h,html,wide)=>{const d=el('div','dbc'+(wide?' wide':''));d.append(el('h3',null,h));const b=el('div');b.innerHTML=html;d.append(b);o.append(d)};
+  card('Threat and Error Management',`<ul><li><b>Threats</b>: outside the crew's control. Anticipated (forecast weather, busy airfield), unexpected (snag, ATC re-route), latent (poor SOPs, roster fatigue, kit design).</li><li><b>Errors</b>: crew actions or inactions that depart from what was intended.</li><li><b>Undesired Aircraft State (UAS)</b>: an unmanaged error: off speed, height, configuration or position. The last point to recover before an incident.</li></ul><p>Aim: spot threats early, trap errors before a UAS, recover quickly. Countermeasures are the competencies: SAW and planning anticipate threats; WLM and COM trap errors; FPM/FPA and PSD recover from a UAS.</p><p><b>Crew responses:</b> trap · exacerbate · fail to respond. <b>Outcomes:</b> inconsequential · another error · UAS.</p>`);
+  card('TEM error types',`<table><tr><th>Type</th><th>Examples</th></tr><tr><td>Aircraft handling</td><td>Off speed or height; wrong automation mode or value; poor systems or switch handling</td></tr><tr><td>Procedural</td><td>Missed or wrong checklist item; wrong callout; wrong figures; skipped crosscheck</td></tr><tr><td>Communication</td><td>Misheard clearance; wrong readback; assuming what the other pilot meant; unclear handover of control</td></tr></table>`);
+  card('Why it happened: cognitive error types',`<table><tr><th>Type</th><th>What it is</th><th>Likely competency</th></tr><tr><td>Slip</td><td>Right plan, wrong action: attention failure (wrong switch, misread gauge)</td><td>WLM, SAW</td></tr><tr><td>Lapse</td><td>Right plan, step forgotten: memory failure, often after an interruption</td><td>WLM, SAW</td></tr><tr><td>Rule-based mistake</td><td>Wrong rule, or a good rule in the wrong situation</td><td>PRO, APK</td></tr><tr><td>Knowledge-based mistake</td><td>New situation, worked out from first principles and got wrong; wrong mental model</td><td>PSD, APK, SAW</td></tr><tr><td>Violation</td><td>Deliberate departure: routine, situational or exceptional</td><td>PRO (and culture)</td></tr><tr><td>Perception</td><td>False picture of reality: disorientation, visual or vestibular illusions, brownout</td><td>SAW, APK</td></tr></table><p>Ask: <i>"Did you know what to do and not do it, or did you think you were doing the right thing?"</i> Active errors happen at the sharp end; latent conditions are built into the system long before.</p>`);
+  card('ADAPT threat management cycle',`<table><tr><th>Step</th><th>Meaning</th><th>Comps</th></tr><tr><td>A – Anticipate</td><td>Identify threats early, in the brief and in flight</td><td>SAW, APK</td></tr><tr><td>D – Develop</td><td>Build a plan or countermeasure, including what-ifs</td><td>PSD</td></tr><tr><td>A – Allocate</td><td>Who does what; share the workload</td><td>LTW, WLM</td></tr><tr><td>P – Put into action</td><td>Carry out the plan and communicate it</td><td>PRO, COM, FPA/FPM</td></tr><tr><td>T – Track</td><td>Monitor; adjust or go back to Anticipate</td><td>SAW, WLM</td></tr></table><ol><li>What threats did you anticipate?</li><li>What plan did you come up with?</li><li>Who was doing what?</li><li>How did you carry it out?</li><li>How did you know it was working?</li></ol><p class="mute">The step the trainee struggles to answer usually points to the weak competency.</p>`);
+  card('Decision-making models',`<ul><li><b>T-DODAR</b>: Time, Diagnose, Options, Decide, Assign, Review</li><li><b>FORDEC</b>: Facts, Options, Risks and benefits, Decide, Execute, Check</li><li><b>GRADE</b>: Gather, Review, Analyse, Decide, Evaluate</li><li><b>DECIDE</b>: Detect, Estimate, Choose, Identify, Do, Evaluate</li></ul>`);
+  card('Facilitated debrief',`<ul><li>Sliding scale: <b>directive</b> for early trainees, safety-critical points or short time; <b>facilitative</b> for experienced crews and CRM-type competencies (LTW, COM, WLM).</li><li>Open with "What went well?" or "Talk me through it", not your list of faults.</li><li>Use the trainee's words and link them to a competency.</li><li>Ask "why" to reach the root cause; keep your 2–3 key points in your head.</li><li>Narrow the questions step by step before falling back to telling.</li></ul>`);
+  card('Calibrating self-assessment (Dunning–Kruger)',`<ul><li>Self-grade first, then compare with your grade; the gap is a teaching point.</li><li>Anchor feedback to observable behaviours and objective evidence (replay, tracks).</li><li>Signs: "that went really well" after a weak sortie, no errors named, defensiveness; strong performers being over-critical.</li></ul><ol><li>How would you grade that against the standard?</li><li>What would a perfect version have looked like?</li><li>Where were you least certain?</li><li>If we replay it now, what do you expect to see?</li><li>What did you not notice until afterwards?</li></ol>`)}
+// ---- sub-tabs ----
+const CBSUB={log:['cbtLog','cbvLog'],db:['cbtDb','cbvDb'],sheet:['cbtSheet','cbvSheet'],ref:['cbtRef','cbvRef']};
+let cbCur='log';
+function cbSub(t){if(!CBSUB[t])t='log';cbCur=t;for(const[k,[b,p]]of Object.entries(CBSUB)){$(b).setAttribute('aria-selected',k===t);$(p).hidden=k!==t}
+  try{localStorage.setItem(KEY+'.cbsub',t)}catch(_){}
+  if(t==='db')dbRender();if(t==='ref')refRender();if(t==='sheet')cbRender();if(t==='log'){lgSyncFields();lgRenderList(true);setTimeout(()=>$('lgIn').focus(),0)}}
+function lgSyncFields(){for(const i of document.querySelectorAll('#cbvLog [data-cf]'))i.value=CB.f[i.dataset.cf]||''}
+lgLoad();
+{const q=$('lgQ');for(const t of QT){if(!t){q.append(el('span','gap'));continue}const b=el('button',null,t[1]);b.type='button';b.dataset.k=t[0];b.setAttribute('aria-pressed','false');if(CMAP[t[1]])b.title=CMAP[t[1]][1];b.onclick=()=>lgQToggle(t[0]);q.append(b)}
+ const cs=$('lgComps');for(const c of COMPS){const d=el('details','cp');const sm=el('summary');sm.innerHTML=`<b>${c[0]}</b>&nbsp; ${c[1]}`;d.append(sm);const ul=el('ul');c[2].forEach(x=>ul.append(el('li',null,x)));c[3].forEach(x=>ul.append(el('li','q',x)));d.append(ul);cs.append(d)}}
+for(const i of document.querySelectorAll('#cbvLog [data-cf]'))i.oninput=()=>{CB.f[i.dataset.cf]=i.value;cbSave()};
+$('lgIn').addEventListener('input',lgPreview);
+$('lgIn').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){e.preventDefault();lgSubmit()}
+  else if(e.key==='Escape'){e.preventDefault();if(lgEdit!=null)lgCancelEdit();else{$('lgIn').value='';lgPreview()}}
+  else if(e.key==='ArrowUp'&&!$('lgIn').value&&LG.n.length){e.preventDefault();lgStartEdit(LG.n[LG.n.length-1].id)}});
+$('lgGo').onclick=lgClockToggle;
+$('lgReset').onclick=()=>{const b=$('lgReset');if(b.dataset.sure){LG.clk={acc:0,st:null};lgSave();lgClockUI();b.textContent='Reset';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Reset clock?';setTimeout(()=>{b.textContent='Reset';delete b.dataset.sure},3000)}};
+$('lgMet').addEventListener('focus',()=>{$('lgMet').select()});
+$('lgMet').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();if(!lgClockSet($('lgMet').value))$('lgSaved').textContent='Clock not set: type mm:ss or h:mm:ss';$('lgIn').focus()}else if(e.key==='Escape'){$('lgIn').focus()}});
+$('lgMet').addEventListener('blur',lgClockUI);
+$('lgCopy').onclick=async()=>{try{await navigator.clipboard.writeText(lgText());$('lgSaved').textContent='Notes copied to clipboard'}catch(_){$('lgSaved').textContent='Copy failed on this browser'}};
+$('lgNew').onclick=()=>{const b=$('lgNew');if(b.dataset.sure){LG=lgBlank();lgEdit=null;lgSave();lgRenderList();lgClockUI();lgPreview();b.textContent='New sortie';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Clear notes and clock? Tap again';setTimeout(()=>{b.textContent='New sortie';delete b.dataset.sure},3000)}};
+for(const b of document.querySelectorAll('#cbvDb .seg3 button'))b.onclick=()=>{DBG=b.dataset.g;try{localStorage.setItem(KEY+'.cbdbg',DBG)}catch(_){}dbRender()};
+$('dbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(dbText());$('dbMsg').textContent='Debrief copied to clipboard'}catch(_){$('dbMsg').textContent='Copy failed on this browser'}};
+$('dbPrint').onclick=()=>{document.body.classList.add('printdb');window.print();setTimeout(()=>document.body.classList.remove('printdb'),500)};
+$('dbFill').onclick=dbFill;
+for(const[k,[b]]of Object.entries(CBSUB))$(b).onclick=()=>cbSub(k);
+document.addEventListener('keydown',e=>{if($('tabCb').hidden)return;
+  if(e.key==='F8'){e.preventDefault();lgClockToggle();return}
+  if(cbCur!=='log'||e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;const t=e.target;if(t&&(t.closest('input,textarea,select,[contenteditable]')))return;$('lgIn').focus()});
+setInterval(()=>{if(!$('tabCb').hidden&&cbCur==='log')lgClockUI()},500);
+lgClockUI();lgPreview();
+try{cbSub(localStorage.getItem(KEY+'.cbsub')||'log')}catch(_){cbSub('log')}
 $('tH').onclick=()=>setTab('hold');$('tW').onclick=()=>setTab('wx');$('tF').onclick=()=>setTab('freq');$('tC').onclick=()=>setTab('cbta');
 try{setTab(localStorage.getItem(KEY+'.tab')||'hold')}catch(_){}
 // ---- Frequencies ----
