@@ -476,7 +476,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.11';
+const APP_V='2026-12-15.12';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -933,7 +933,20 @@ function nbHilite(cls){const sel=getSelection();if(!sel.rangeCount)return;const 
   if(r.startContainer.nodeType===3||r.startContainer.nodeType===1){const pm=(r.startContainer.nodeType===3?r.startContainer.parentElement:r.startContainer).closest('mark');
     if(pm&&box.contains(pm)){const after=document.createRange();after.setStart(r.startContainer,r.startOffset);after.setEndAfter(pm);const tail=after.extractContents();r.setStartAfter(pm);r.collapse(true);if(tail.textContent)r.insertNode(tail);r.setStartAfter(pm);r.collapse(true)}}
   let node=frag;if(cls&&frag.textContent){node=document.createElement('mark');node.className=cls;node.append(frag)}
-  r.insertNode(node);sel.removeAllRanges();box.innerHTML=nbIn(nbOut(box));box.dispatchEvent(new Event('input'))}
+  const pre=document.createRange();pre.selectNodeContents(box);r.insertNode(node);pre.setEndAfter(node);const endOff=pre.toString().length;sel.removeAllRanges();box.innerHTML=nbIn(nbOut(box));box.dispatchEvent(new Event('input'));box.focus();nbCaret(box,endOff)}
+// put the caret at a text offset, preferring a spot outside any highlight
+function nbCaret(box,off){const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);let n,acc=0,last=null;
+  while((n=w.nextNode())){const len=n.data.length;if(off<=acc+len){if(off===acc+len&&n.parentElement.closest('mark')){last=n;acc+=len;continue}const r=document.createRange();r.setStart(n,off-acc);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r);return}acc+=len;last=n}
+  const m=last&&last.parentElement.closest('mark');const t=document.createTextNode('');if(m)m.after(t);else box.append(t);const r=document.createRange();r.setStart(t,0);r.collapse(true);const s=getSelection();s.removeAllRanges();s.addRange(r)}
+// typing at the end of a highlight carries on in plain text, not in the colour
+function nbBefore(ev){const t=ev.inputType;if(t!=='insertText'&&t!=='insertLineBreak'&&t!=='insertParagraph'&&t!=='insertReplacementText')return;
+  const s=getSelection();if(!s.rangeCount||!s.isCollapsed)return;let n=s.anchorNode,o=s.anchorOffset;
+  if(n.nodeType===1){if(n.nodeName!=='MARK'||o<n.childNodes.length)return}
+  else{const m=n.parentElement.closest('mark');if(!m||o<n.data.length||n!==m.lastChild)return;n=m}
+  const m=n.nodeName==='MARK'?n:null;if(!m)return;
+  const txt=t==='insertText'||t==='insertReplacementText'?(ev.data!=null?ev.data:(ev.dataTransfer&&ev.dataTransfer.getData('text/plain'))||''):'\n';if(!txt)return;
+  ev.preventDefault();let nx=m.nextSibling;if(!nx||nx.nodeType!==3){nx=document.createTextNode('');m.after(nx)}nx.insertData(0,txt);
+  const r=document.createRange();r.setStart(nx,txt.length);r.collapse(true);s.removeAllRanges();s.addRange(r);ev.target.closest('.nb').dispatchEvent(new Event('input'))}
 const CBK=KEY+'.cbta';
 let CB=null;
 function cbBlank(){return{f:{},ev:[{},{}],t:null}}
@@ -947,7 +960,7 @@ function cbRender(){
     const side=(who,withMet)=>{const d=el('div'),h=el('div','evh'),mk=who==='CPG'?'met':'pmet';
       const l1=el('label');l1.append(el('span','hl','Malfunction/Event '+who));const t1=el('input');t1.value=e[who+'t']||'';t1.oninput=()=>{e[who+'t']=t1.value;cbSave()};t1.setAttribute('aria-label','Malfunction or event '+who);l1.append(t1);h.append(l1);
       if(withMet){const l2=el('label');l2.append(el('span','hl','MET'));const t2=el('input');t2.value=e[mk]||'';t2.oninput=()=>{e[mk]=t2.value;cbSave()};t2.setAttribute('aria-label',who+' MET');l2.append(t2);h.append(l2)}
-      const ta=el('div','nb');try{ta.contentEditable='plaintext-only'}catch(_){ta.contentEditable='true'}if(ta.contentEditable!=='plaintext-only')ta.contentEditable='true';ta.setAttribute('role','textbox');ta.setAttribute('aria-multiline','true');ta.dataset.ph='Notes for the debrief…';ta.innerHTML=nbIn(e[who+'n']);ta.oninput=()=>{e[who+'n']=nbOut(ta);cbSave()};ta.onpaste=ev=>{ev.preventDefault();document.execCommand('insertText',false,(ev.clipboardData||window.clipboardData).getData('text/plain'))};ta.setAttribute('aria-label',who+' notes');
+      const ta=el('div','nb');try{ta.contentEditable='plaintext-only'}catch(_){ta.contentEditable='true'}if(ta.contentEditable!=='plaintext-only')ta.contentEditable='true';ta.setAttribute('role','textbox');ta.setAttribute('aria-multiline','true');ta.dataset.ph='Notes for the debrief…';ta.innerHTML=nbIn(e[who+'n']);ta.oninput=()=>{e[who+'n']=nbOut(ta);cbSave()};ta.addEventListener('beforeinput',nbBefore);ta.onpaste=ev=>{ev.preventDefault();document.execCommand('insertText',false,(ev.clipboardData||window.clipboardData).getData('text/plain'))};ta.setAttribute('aria-label',who+' notes');
       d.append(h,ta);return d};
     row.append(side('CPG',true),side('PLT',true));
     if(CB.ev.length>1){const tools=el('div','evtools');tools.style.gridColumn='1/-1';const rm=el('button',null,'Remove this row');rm.type='button';
