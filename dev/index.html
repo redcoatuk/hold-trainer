@@ -198,9 +198,33 @@ details li{margin-bottom:4px}
 .wxbox:not([open]) .chev{transform:rotate(-90deg)}
 #wxSum{margin-left:auto;font-size:14px;font-weight:400;color:var(--mute)}
 .wxbox[open] #wxSum{display:none}
+#wxBox .wxmode{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:8px 0 4px}
+#wxBox .wxmode button{border:0;border-radius:0;min-height:44px}
+#wxBox .wxmode button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+#wxBox .wxmode button.simb[aria-pressed=true]{background:var(--mag);color:#fff}
+#wxBox .simbar{margin:8px 0 4px;padding:10px;border:1px dashed var(--mag);border-radius:10px}
+#wxBox .simbar label{display:block;font-size:13px;color:var(--mute)}
+#wxBox .simbar select{width:100%;font:700 16px "B612",sans-serif;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+#wxBox .simnote{font-size:13px;margin:6px 0 0}
+#wxBox .simafs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+#wxBox .simafs button{font:700 15px "B612 Mono",monospace;min-height:38px;padding:4px 12px}
+#wxBox .simfile{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px;font-size:13px}
+#wxBox .simfile button{font-size:14px;min-height:38px;padding:4px 10px}
+#wxBox .simfile a{color:var(--mag)}
+#wxBox .simsrc,#wxBox .simerr{font-size:12px;color:var(--mute);margin:6px 0 0}
+#wxBox .simerr{color:#c62828;white-space:pre-line}
+#wxBox .simtag{font:700 13px "B612 Mono",monospace;padding:3px 9px;border-radius:6px;background:var(--mag);color:#fff}
 </style>
 <section class="card wxbox" id="wxBox">
   <h2 class="wxh">Airfield weather</h2><span id="wxSum" hidden></span>
+  <div class="wxmode" role="group" aria-label="Weather source"><button type="button" id="wxLiveB" aria-pressed="true">Live</button><button type="button" id="wxSimB" class="simb" aria-pressed="false">Sim</button></div>
+  <div class="simbar" id="simBar" hidden>
+    <label for="simSc">Scenario</label><select id="simSc"></select>
+    <p class="simnote" id="simNote"></p>
+    <div class="simafs" id="simAfs"></div>
+    <div class="simfile"><button type="button" id="simLoad">Load sim file…</button><button type="button" id="simDef">Use default file</button><a href="../sim-weather.txt" download="sim-weather.txt">Download the default file to edit</a><input type="file" id="simIn" accept=".txt,text/plain" hidden></div>
+    <p class="simsrc" id="simSrc"></p><p class="simerr" id="simErr" hidden></p>
+  </div>
   <label for="icao" style="font-size:13px;color:var(--mute);display:block;margin-top:6px">ICAO code</label>
   <form class="wxq" id="wxForm"><input id="icao" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="EGVP" aria-label="ICAO code"><button type="submit">Get METAR / TAF</button></form>
   <div id="wxOut"></div>
@@ -476,7 +500,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.12';
+const APP_V='2026-12-15.13';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -486,6 +510,9 @@ async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.
 const wxLive=id=>`https://aviationweather.gov/api/data/metar?ids=${id}&format=json&taf=true`;
 let wxCurrent=null;
 async function getWx(id){
+  if(wxMode==='sim'){const sc=await simScenario();const a=sc&&sc.afs.find(x=>x.id===id);
+    if(!a)throw new Error(`${id} is not in the sim scenario "${sc?sc.name:'none'}". Pick one of its airfields, or switch to Live.`);
+    await airports();return{st:simStation(a),src:'sim',scen:sc.name}}
   try{const r=await fetch(wxLive(id),{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j)&&j.length){const s=j[0];return{st:{...s,id:s.icaoId},src:'live'}}}}catch(_){}
   const r=await fetch('../wx.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('Weather file not available yet');
   const j=await r.json();return{st:j.stations.find(s=>s.id===id),src:'copy',fetched:j.fetched};
@@ -503,13 +530,15 @@ function showWx(id,res){
   if(mil){const cs=colourState(parseMetar(st.rawOb||''));if(cs){const c=el('span','cat '+cs.code,cs.code);c.title=cs.why;head.append(c)}}
   else if(st.fltCat){head.append(el('span','cat '+st.fltCat,st.fltCat))}
   out.append(head);
+  if(res.src==='sim')head.append(el('span','simtag','SIM'));
   const obs=st.obsTime?new Date(st.obsTime*1000):null;
   const ago=obs?Math.max(0,Math.round((Date.now()-obs)/60000)):null;
-  out.append(el('div','wxsub',`${id}${obs?` · observed ${String(obs.getUTCHours()).padStart(2,'0')}${String(obs.getUTCMinutes()).padStart(2,'0')}Z (${ago<120?ago+' min':Math.round(ago/60)+' h'} ago)`:''}${res.src==='copy'?` · from the app's copy, updated ${(res.fetched||'').slice(11,16)}Z`:' · live'}`));
+  if(res.src==='sim')out.append(el('div','wxsub',`${id}${obs?` · ${String(obs.getUTCHours()).padStart(2,'0')}${String(obs.getUTCMinutes()).padStart(2,'0')}Z`:''} · sim weather: ${res.scen}`));
+  else out.append(el('div','wxsub',`${id}${obs?` · observed ${String(obs.getUTCHours()).padStart(2,'0')}${String(obs.getUTCMinutes()).padStart(2,'0')}Z (${ago<120?ago+' min':Math.round(ago/60)+' h'} ago)`:''}${res.src==='copy'?` · from the app's copy, updated ${(res.fetched||'').slice(11,16)}Z`:' · live'}`));
   const vrb=st.wdir==='VRB'||st.wdir==null;
   const wind=st.wspd===0?'Calm':`${vrb?'VRB':String(st.wdir).padStart(3,'0')}/${st.wspd}${st.wgst?'G'+st.wgst:''} kt`;
   const g=el('div','wxgrid');
-  [['Wind (true)',wind],['Visibility',st.visib==null?'—':(String(st.visib).includes('+')||st.visib>=6?'10 km+':Math.round(st.visib*1.609)+' km')],
+  [['Wind (true)',wind],['Visibility',st.visM!=null?(st.visM>=9999?'10 km+':st.visM<5000?st.visM+' m':Math.floor(st.visM/1000)+' km'):st.visib==null?'—':(String(st.visib).includes('+')||st.visib>=6?'10 km+':Math.round(st.visib*1.609)+' km')],
    ['QNH',st.altim?Math.round(st.altim)+' hPa':'—'],['Temp / dew',st.temp!=null?`${Math.round(st.temp)}/${st.dewp!=null?Math.round(st.dewp):'—'} °C`:'—']]
    .forEach(([k,v])=>{const d=el('div',null,k);d.append(el('b',null,v));g.append(d)});
   out.append(g);
@@ -520,14 +549,14 @@ function showWx(id,res){
     play.id='atisPlay';play.className='playbtn';play.dataset.lbl='▶ Play ATIS';play.disabled=true;row.append(prep,play);out.append(row,box);
     prep.onclick=async()=>{stopSpeech();const ap=(await airports())[id];const a=buildAtis(st,ap,id);atisNow=a;box.innerHTML='';
       const p=el('p','raw');p.append(el('small',null,`Practice ATIS · information ${a.letter}${a.freq?' · ATIS '+a.freq:''}`),document.createTextNode(a.text));box.append(p);
-      box.append(el('p','atisNote',`Made from the METAR for training. ${a.rwyNote} Not a real broadcast.`));
+      box.append(el('p','atisNote',`Made from the ${st.sim?'sim file':'METAR'} for training. ${a.rwyNote} Not a real broadcast.`));
       play.disabled=!window.speechSynthesis;if(!window.speechSynthesis)box.append(el('p','atisNote','Speech is not available in this browser.'))};
     play.onclick=()=>{if(speaking&&playBtn===play){stopSpeech();return}if(atisNow)speak(atisNow.speech,play)};
     if(SHORT[id])out.append(shortAtisPanel(id,st));
   }
   if(st.wspd>0&&!vrb){const b=el('button',null,`Use ${String(st.wdir).padStart(3,'0')}/${st.wspd} in the hold`);b.id='wxUse';
     b.onclick=()=>{$('wd').value=String(st.wdir).padStart(3,'0');$('ws').value=st.wspd;setTab('hold');run();window.scrollTo({top:0,behavior:'smooth'})};out.append(b)}
-  $('wxMsg').textContent='METAR wind is in degrees true; hold tracks are magnetic (UK variation is about 0–2° W). Training aid only — check official sources before flight.';
+  $('wxMsg').textContent=(st.sim?'SIM weather from a file, not real. ':'')+'METAR wind is in degrees true; hold tracks are magnetic (UK variation is about 0–2° W). Training aid only — check official sources before flight.';
 }
 // ---- Short ATIS (station-specific) ----
 const SHORT={EGVP:{name:'Wallop',msgs:['Porton transit area open','Porton transit area closed','']}};
@@ -539,16 +568,18 @@ function shortAtisPanel(id,st){const cfg=SHORT[id],wrap=el('div','short');wrap.a
   const o=parseMetar(st.rawOb||''),auto=pickRunway((AP||{})[id],o.wind,id);
   const rwL=el('label',null,'Runway in use'),rw=el('select');
   const list=RWY_LOCAL[id]||Array.from({length:36},(_,i)=>String(i+1).padStart(2,'0'));
-  for(const r of list)rw.append(new Option(r+(r===auto?'  (most into wind)':''),r));
-  rw.value=auto||list[0];rwL.append(rw);
-  const msL=el('div','lbl','Message'),seg=el('div','seg msg');let msgVal=get('msg',cfg.msgs[0]);if(!cfg.msgs.includes(msgVal))msgVal=cfg.msgs[0];
+  const simR=st.rwy?st.rwy.toUpperCase():null;if(simR&&!list.includes(simR))list.push(simR);
+  for(const r of list)rw.append(new Option(r+(r===simR?'  (sim file)':r===auto?'  (most into wind)':''),r));
+  rw.value=simR||auto||list[0];rwL.append(rw);
+  const msgs=[...cfg.msgs];if(st.sim&&st.msg&&!msgs.includes(st.msg))msgs.splice(msgs.length-1,0,st.msg);
+  const msL=el('div','lbl','Message'),seg=el('div','seg msg');let msgVal=st.sim?(st.msg||''):get('msg',cfg.msgs[0]);if(!msgs.includes(msgVal))msgVal=msgs[0];
   const ms={get value(){return msgVal}};
-  for(const m of cfg.msgs){const b=el('button',null,m||'No message');b.type='button';b.setAttribute('aria-pressed',m===msgVal);
-    b.onclick=()=>{msgVal=m;put('msg',m);for(const x of seg.children)x.setAttribute('aria-pressed',x===b)};seg.append(b)}
+  for(const m of msgs){const b=el('button',null,m||'No message');b.type='button';b.setAttribute('aria-pressed',m===msgVal);
+    b.onclick=()=>{msgVal=m;if(!st.sim)put('msg',m);for(const x of seg.children)x.setAttribute('aria-pressed',x===b)};seg.append(b)}
   msL.append(seg);
   const row=el('div','atisRow'),prep=el('button',null,'Prep short ATIS'),play=el('button','playbtn','▶ Play short');play.dataset.lbl='▶ Play short';play.disabled=true;row.append(prep,play);
   const box=el('div');let sp='';
-  prep.onclick=()=>{stopSpeech();const L=PH[Math.floor(st.obsTime/1800)%26],Ls=PHS[L]||L,cs=colourState(o),r=rw.value.trim().toUpperCase(),m=ms.value.trim().replace(/\.$/,'');
+  prep.onclick=()=>{stopSpeech();const L=atisLetter(st),Ls=PHS[L]||L,cs=colourState(o),r=rw.value.trim().toUpperCase(),m=ms.value.trim().replace(/\.$/,'');
     const parts=[[`${cfg.name} information ${L}`,`${cfg.name} information ${Ls}`]];
     parts.push(r?[`Runway ${r}`,`runway ${rwySpeak(r)}`]:['Runway not set','runway not set']);
     if(cs)parts.push([`Colour state ${cs.name}`,`colour state ${cs.name.replace(' 1',' one').replace(' 2',' two')}`]);
@@ -559,6 +590,8 @@ function shortAtisPanel(id,st){const cfg=SHORT[id],wrap=el('div','short');wrap.a
   wrap.append(rwL,msL,row,box);return wrap}
 // ---- Practice ATIS ----
 let AP=null,atisNow=null,speaking=false;
+// ATIS letter: set in the sim file, else changes every 30 min from the observation time
+const atisLetter=st=>{if(st.info){const i=st.info.trim().toUpperCase(),f=PH.find(p=>p.toUpperCase()===i||(PHS[p]||'').toUpperCase()===i)||PH.find(p=>p[0]===i[0]);if(f)return f}return PH[Math.floor(st.obsTime/1800)%26]};
 async function airports(){if(AP)return AP;try{const r=await fetch('../airports.json?t='+Date.now(),{cache:'no-store'});AP=r.ok?await r.json():{}}catch(_){AP={}}return AP}
 function niceName(st,id){return (st.name||id).replace(/(\s*,\s*[A-Z]{0,3})+\s*$/,'').replace(/\//g,' ').replace(/\s*\bArpt\b/g,'').replace(/[()]/g,'').replace(/\s{2,}/g,' ').trim()}
 const PH=['Alfa','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November','Oscar','Papa','Quebec','Romeo','Sierra','Tango','Uniform','Victor','Whiskey','X-ray','Yankee','Zulu'];
@@ -603,9 +636,9 @@ function pickRunway(ap,wind,id){const loc=RWY_LOCAL[id];
   return ends.reduce((b,e)=>Math.cos(rad(+wind.dir-e.h))>Math.cos(rad(+wind.dir-b.h))?e:b).id}
 function buildAtis(st,ap,id){const o=parseMetar(st.rawOb||'');const nm=niceName(st,id);
   const obs=new Date(st.obsTime*1000),hhmm=String(obs.getUTCHours()).padStart(2,'0')+String(obs.getUTCMinutes()).padStart(2,'0');
-  const L=PH[Math.floor(st.obsTime/1800)%26],Ls=PHS[L]||L,seg=[],add=(d,sp)=>seg.push([d,sp??d]);
+  const L=atisLetter(st),Ls=PHS[L]||L,seg=[],add=(d,sp)=>seg.push([d,sp??d]);
   add(`This is ${nm} information ${L}`,`This is ${nm} information ${Ls}`);add(`Time ${hhmm}`,`time ${dig(hhmm)}`);
-  const rw=pickRunway(ap,o.wind,id);if(rw)add(`Runway in use ${rw}`,`runway in use ${rwySpeak(rw)}`);
+  const rw=st.rwy||pickRunway(ap,o.wind,id);if(rw)add(`Runway in use ${rw}`,`runway in use ${rwySpeak(rw)}`);
   if(o.wind){const w=o.wind;if(!w.spd)add('Surface wind calm');
     else if(w.dir==='VRB')add(`Surface wind variable ${w.spd} knots`,`surface wind variable, ${dig(w.spd)} knots`);
     else add(`Surface wind ${w.dir} degrees ${w.spd} knots${w.gust?', maximum '+w.gust+' knots':''}`,`surface wind ${dig(w.dir)} degrees, ${dig(w.spd)} knots${w.gust?', maximum '+dig(w.gust)+' knots':''}`);
@@ -623,10 +656,11 @@ function buildAtis(st,ap,id){const o=parseMetar(st.rawOb||'');const nm=niceName(
     add(`Temperature ${T}, dew point ${D??'not available'}`,`temperature ${tsp(T)}, dew point ${D==null?'not available':tsp(D)}`)}
   if(o.qnh)add(`QNH ${o.qnh} hectopascals`,`Q N H ${dig(o.qnh)} hectopascals`);
   if(isMil(id,ap)){const cs=colourState(o);if(cs)add(`Colour state ${cs.name}`,`colour state ${cs.name.replace(' 1',' one').replace(' 2',' two')}`)}
+  if(st.msg)add(st.msg.replace(/\.$/,''));
   add(`Acknowledge information ${L} on first contact`,`acknowledge information ${Ls} on first contact`);
   const fq=ap&&ap.freqs?(ap.freqs.split(';').find(f=>/^ATIS,/.test(f))||'').split(',')[1]:'';
   return{letter:L,freq:fq||'',text:seg.map(x=>x[0]).join('. ')+'.',speech:seg.map(x=>x[1]).join('. ')+'.',
-    rwyNote:rw?'Runway chosen as the one most into wind.':'No runway data for this airfield, so no runway is given.'}}
+    rwyNote:st.rwy?'Runway set in the sim file.':rw?'Runway chosen as the one most into wind.':'No runway data for this airfield, so no runway is given.'}}
 let playBtn=null;
 function setPlay(on,btn){if(btn)playBtn=btn;speaking=on;for(const b of document.querySelectorAll('.playbtn')){const me=on&&b===playBtn;b.textContent=me?'■ Stop':b.dataset.lbl;b.classList.toggle('on',me)}}
 // Radio effect: band-limited hiss, random crackle and squelch bursts, played alongside the speech
@@ -658,6 +692,63 @@ async function lookupWx(){
   try{const w=await getWx(id);await airports();showWx(id,w);try{localStorage.setItem(KEY+'.icao',id)}catch(_){}}
   catch(e){$('wxMsg').textContent='Could not fetch weather: '+e.message}
 }
+// ---- Sim weather: fixed weather for pre-planned missions, from a plain text file (format: ../sim-weather.txt) ----
+let wxMode='live',SIM=null;
+const SIM_NAMES={EGVP:'Middle Wallop'};
+const SIMK=KEY+'.sim';
+const sget=k=>{try{return localStorage.getItem(SIMK+'.'+k)}catch(_){return null}},sput=(k,v)=>{try{v==null?localStorage.removeItem(SIMK+'.'+k):localStorage.setItem(SIMK+'.'+k,v)}catch(_){}};
+function parseSim(txt){const scs=[],errs=[];let sc=null,af=null,last=null;
+  const newSc=n=>{sc={name:n||`Scenario ${scs.length+1}`,notes:'',afs:[]};scs.push(sc);af=null;last=null};
+  txt.split(/\r?\n/).forEach((line,i)=>{const t=line.trim(),n=i+1;if(!t||t[0]==='#')return;
+    if(/^\s/.test(line)&&last&&!/^[A-Za-z]+\s*:/.test(t)){last.o[last.k]+=' '+t;return}
+    const m=t.match(/^([A-Za-z]+)\s*:\s*(.*)$/);if(!m){errs.push(`Line ${n}: not understood ("${t.slice(0,30)}")`);return}
+    const k=m[1].toUpperCase(),v=m[2].trim();
+    if(k==='SCENARIO'){newSc(v);last={o:sc,k:'name'};return}
+    if(k==='NOTES'||k==='NOTE'){if(!sc)newSc();if(af){af.notes=v;last={o:af,k:'notes'}}else{sc.notes=v;last={o:sc,k:'notes'}}return}
+    if(k==='AIRFIELD'){if(!sc)newSc();const id=v.toUpperCase();if(!/^[A-Z]{4}$/.test(id)){errs.push(`Line ${n}: "${v}" is not a 4-letter ICAO code`);af=null;last=null;return}
+      if(sc.afs.some(a=>a.id===id))errs.push(`Line ${n}: ${id} is listed twice in "${sc.name}"; the later one is used`);
+      sc.afs=sc.afs.filter(a=>a.id!==id);af={id,metar:'',taf:'',info:'',rwy:'',msg:'',name:''};sc.afs.push(af);last=null;return}
+    const F={METAR:'metar',TAF:'taf',INFO:'info',RUNWAY:'rwy',MESSAGE:'msg',NAME:'name'}[k];
+    if(!F){errs.push(`Line ${n}: unknown field "${m[1]}"`);return}
+    if(!af){errs.push(`Line ${n}: ${k} comes before any AIRFIELD line`);return}
+    af[F]=v;last={o:af,k:F}});
+  for(const s of scs)for(const a of s.afs){if(!a.metar)errs.push(`${a.id} in "${s.name}" has no METAR`);else if(!/\b(\d{3}|VRB)\d{2,3}(G\d{2,3})?KT\b/.test(a.metar))errs.push(`${a.id} in "${s.name}": no wind group found in the METAR (e.g. 25012KT)`)}
+  for(const s of scs)s.afs=s.afs.filter(a=>a.metar);
+  return{scs:scs.filter(s=>s.afs.length),errs}}
+async function simLoadDefault(){const r=await fetch('../sim-weather.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('Default sim file not available');return r.text()}
+async function simEnsure(){if(SIM)return SIM;let txt=sget('txt'),src=sget('src');
+  if(!txt){txt=await simLoadDefault();src=null}
+  SIM={...parseSim(txt),src};if(!SIM.scs.length&&src){sput('txt',null);sput('src',null);SIM={...parseSim(await simLoadDefault()),src:null}}
+  simFill();return SIM}
+async function simScenario(){const S=await simEnsure();return S.scs[+$('simSc').value||0]||S.scs[0]||null}
+function simFill(){const S=SIM,sel=$('simSc');sel.innerHTML='';S.scs.forEach((s,i)=>sel.append(new Option(s.name,i)));
+  const saved=+(sget('sc')||0);sel.value=String(saved<S.scs.length?saved:0);
+  $('simSrc').textContent=S.src?`Using your file: ${S.src}. It is saved on this device until you load another or choose the default.`:'Using the default sim file.';
+  const er=$('simErr');er.hidden=!S.errs.length;er.textContent=S.errs.length?`Problems in the file (these lines were skipped):\n`+S.errs.slice(0,8).join('\n')+(S.errs.length>8?`\n…and ${S.errs.length-8} more`:''):'';
+  if(!S.scs.length){er.hidden=false;er.textContent='No usable scenarios in this file. '+er.textContent}
+  simScFill()}
+function simScFill(){const sc=SIM&&SIM.scs[+$('simSc').value||0];$('simNote').textContent=sc?sc.notes:'';const box=$('simAfs');box.innerHTML='';
+  if(sc)for(const a of sc.afs){const b=el('button',null,a.id);b.type='button';b.onclick=()=>{$('icao').value=a.id;lookupWx()};box.append(b)}}
+// Build a station record like aviationweather.gov's, from a METAR in the sim file
+function simStation(a){const raw=a.metar.replace(/^\s*(METAR|SPECI)\s+/i,''),o=parseMetar(raw),now=new Date(),tm=raw.match(/\b\d{2}(\d{2})(\d{2})Z\b/);
+  const obsTime=Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate(),tm?+tm[1]:now.getUTCHours(),tm?+tm[2]:0)/1000;
+  const tv=x=>x?(x[0]==='M'?-(+x.slice(1)):+x):null,visM=o.cavok?9999:o.vis!=null?o.vis:null;
+  let ceil=Infinity;if(o.vv!=null)ceil=o.vv;else for(const c of o.cloud)if((c.c==='BKN'||c.c==='OVC')&&c.h!=null)ceil=Math.min(ceil,c.h);
+  const mi=visM==null?Infinity:visM/1609;
+  const fltCat=ceil<500||mi<1?'LIFR':ceil<1000||mi<3?'IFR':ceil<=3000||mi<=5?'MVFR':'VFR';
+  const ap=(AP||{})[a.id],apName=ap&&ap.name?ap.name.replace(/\s+AIRPORT$/i,'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase()):'';
+  return{id:a.id,icaoId:a.id,sim:true,name:a.name||SIM_NAMES[a.id]||apName||a.id,obsTime,rawOb:'METAR '+raw,
+    rawTaf:a.taf?(/^TAF\b/i.test(a.taf)?a.taf:'TAF '+a.taf):'',
+    wdir:o.wind?(o.wind.dir==='VRB'?'VRB':+o.wind.dir):null,wspd:o.wind?o.wind.spd:null,wgst:o.wind?o.wind.gust:null,
+    visib:visM==null?null:visM>=9999?'6+':+(visM/1609).toFixed(2),visM,altim:o.qnh?+o.qnh:null,
+    temp:o.temp?tv(o.temp[0]):null,dewp:o.temp?tv(o.temp[1]):null,fltCat,info:a.info,rwy:a.rwy,msg:a.msg}}
+async function setWxMode(m,quiet){wxMode=m==='sim'?'sim':'live';sput('mode',wxMode);
+  $('wxLiveB').setAttribute('aria-pressed',wxMode==='live');$('wxSimB').setAttribute('aria-pressed',wxMode==='sim');$('simBar').hidden=wxMode!=='sim';
+  $('wxForm').querySelector('button').textContent=wxMode==='sim'?'Get sim METAR / TAF':'Get METAR / TAF';
+  if(wxMode==='sim'){try{await simEnsure()}catch(e){$('wxMsg').textContent='Could not load sim weather: '+e.message;return}}
+  if(!quiet){stopSpeech();$('wxOut').innerHTML='';wxCurrent=null;$('wxMsg').textContent='';
+    if(wxMode==='sim'){const sc=await simScenario(),id=$('icao').value.trim().toUpperCase();if(sc&&!sc.afs.some(a=>a.id===id)&&sc.afs[0])$('icao').value=sc.afs[0].id}
+    lookupWx()}}
 
 function read(){
   const v=id=>parseFloat($(id).value);
@@ -1241,6 +1332,15 @@ $('refresh').onclick=hardReload;$('upd').onclick=hardReload;
 checkUpdate(true);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate(true);if(wxCurrent)lookupWx()}});
 $('wxForm').addEventListener('submit',e=>{e.preventDefault();$('icao').blur();lookupWx()});
+$('wxLiveB').onclick=()=>{if(wxMode!=='live')setWxMode('live')};$('wxSimB').onclick=()=>{if(wxMode!=='sim')setWxMode('sim')};
+$('simSc').onchange=()=>{sput('sc',$('simSc').value);simScFill();const sc=SIM.scs[+$('simSc').value],id=$('icao').value.trim().toUpperCase();
+  if(sc&&!sc.afs.some(a=>a.id===id))$('icao').value=sc.afs[0].id;lookupWx()};
+$('simLoad').onclick=()=>$('simIn').click();
+$('simIn').onchange=async()=>{const f=$('simIn').files[0];$('simIn').value='';if(!f)return;let txt;try{txt=await f.text()}catch(_){$('wxMsg').textContent='Could not read that file.';return}
+  const PS=parseSim(txt);if(!PS.scs.length){$('simErr').hidden=false;$('simErr').textContent=`"${f.name}" has no usable scenarios, so it was not loaded.\n`+PS.errs.slice(0,8).join('\n');return}
+  sput('txt',txt);sput('src',f.name);sput('sc','0');SIM={...PS,src:f.name};simFill();setWxMode('sim')};
+$('simDef').onclick=async()=>{sput('txt',null);sput('src',null);sput('sc','0');SIM=null;await simEnsure();setWxMode('sim')};
+if(sget('mode')==='sim')setWxMode('sim',true);
 {const ic=$('icao');ic.addEventListener('focus',()=>{ic.dataset.prev=ic.value;ic.value=''});ic.addEventListener('blur',()=>{if(!ic.value.trim())ic.value=ic.dataset.prev||''});
  try{const s=localStorage.getItem(KEY+'.icao');if(s)ic.value=s}catch(_){}}
 }
