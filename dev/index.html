@@ -262,6 +262,8 @@ body.cbmode .tabs{margin-bottom:8px}body.cbmode .tabs button{min-height:36px}
 #lgIn{padding:8px 10px!important}
 .ev{margin-top:8px!important}.ev>div{padding:8px 8px 4px!important}.ev .nb{min-height:260px!important}
 .addrow{justify-content:center!important;margin-top:10px}.addrow button{min-height:34px;padding:0 18px;border:1px dashed #888;background:#fff;color:#111}
+#tabCb.fixbox .ev .nb{height:260px;overflow-y:auto}
+@media print{#tabCb.fixbox .ev .nb{height:auto!important;overflow:visible!important}}
 .lggrid.noside{grid-template-columns:minmax(0,1fr)!important}.lggrid.noside .lgside{display:none}
 .lglist{max-height:max(260px,calc(100vh - 290px))!important}
 
@@ -393,7 +395,7 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
   body.printcb .ev{break-inside:avoid}
 }
 </style>
-<div class="cbtop"><details class="fmenu" id="fMenu"><summary>File ▾</summary><div class="fm" role="menu"><button type="button" role="menuitem" data-a="new">New</button><button type="button" role="menuitem" data-a="open">Open… <kbd>Ctrl+O</kbd></button><button type="button" role="menuitem" data-a="save">Save <kbd>Ctrl+S</kbd></button><button type="button" role="menuitem" data-a="saveas">Save as…</button><hr><button type="button" role="menuitem" data-a="print">Print<kbd>Ctrl+P</kbd></button><button type="button" role="menuitem" data-a="pdf">Save as PDF</button><button type="button" role="menuitem" data-a="copy">Copy as text</button></div></details><nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtSheet" aria-selected="true" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtLog" aria-selected="false" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav><span class="fsz" role="group" aria-label="Notes text size"><button type="button" id="fsDn" aria-label="Smaller text">A−</button><span id="fsV" aria-live="polite">12 pt</span><button type="button" id="fsUp" aria-label="Larger text">A+</button></span><small id="fName" class="cbsaved"></small></div><input type="file" id="fOpen" accept=".json,.cbta,application/json" hidden>
+<div class="cbtop"><details class="fmenu" id="fMenu"><summary>File ▾</summary><div class="fm" role="menu"><button type="button" role="menuitem" data-a="new">New</button><button type="button" role="menuitem" data-a="open">Open… <kbd>Ctrl+O</kbd></button><button type="button" role="menuitem" data-a="save">Save <kbd>Ctrl+S</kbd></button><button type="button" role="menuitem" data-a="saveas">Save as…</button><hr><button type="button" role="menuitem" data-a="print">Print<kbd>Ctrl+P</kbd></button><button type="button" role="menuitem" data-a="pdf">Save as PDF</button><button type="button" role="menuitem" data-a="copy">Copy as text</button></div></details><nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtSheet" aria-selected="true" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtLog" aria-selected="false" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav><span class="fsz" role="group" aria-label="Notes text size"><button type="button" id="fsDn" aria-label="Smaller text">A−</button><span id="fsV" aria-live="polite">12 pt</span><button type="button" id="fsUp" aria-label="Larger text">A+</button></span><button type="button" id="boxMode" class="bxm" title="Notes boxes: fixed size (scroll inside) or grow with the text">Boxes: fixed</button><small id="fName" class="cbsaved"></small></div><input type="file" id="fOpen" accept=".json,.cbta,application/json" hidden>
 <section id="cbvLog" class="cbsub" role="tabpanel" aria-labelledby="cbtLog" hidden>
   <div class="lgtop">
     <div class="lgf"><label>Sortie <input class="f" data-cf="sortie" aria-label="Sortie"></label><label>CPG <input class="f" data-cf="cpg" aria-label="CPG name"></label><label>Pilot <input class="f" data-cf="pilot" aria-label="Pilot name"></label></div>
@@ -474,7 +476,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.8';
+const APP_V='2026-12-15.9';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -1182,6 +1184,10 @@ for(const b of document.querySelectorAll('#fMenu .fm button'))b.onclick=async()=
 document.addEventListener('click',e=>{if(!e.target.closest('#fMenu'))$('fMenu').open=false});
 document.addEventListener('keydown',e=>{if($('tabCb').hidden||!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
   if(k==='s'){e.preventDefault();fSave(e.shiftKey)}else if(k==='p'){e.preventDefault();if(cbCur==='db')cbOut('printdb',false);else{if(cbCur!=='sheet')cbSub('sheet');cbOut('printcb',false)}}else if(k==='o'){e.preventDefault();fOpen()}});
+// notes boxes: fixed size (scroll inside) or grow with the text
+{let fx=true;try{fx=localStorage.getItem(KEY+'.cbbox')!=='grow'}catch(_){}
+ const ap=()=>{$('tabCb').classList.toggle('fixbox',fx);$('boxMode').textContent='Boxes: '+(fx?'fixed':'grow');$('boxMode').setAttribute('aria-pressed',fx)};ap();
+ $('boxMode').onclick=()=>{fx=!fx;try{localStorage.setItem(KEY+'.cbbox',fx?'fixed':'grow')}catch(_){}ap()}}
 // notes text size, datum 12 pt
 let FS=12;try{FS=+localStorage.getItem(KEY+'.cbfs')||12}catch(_){}
 const fsSet=v=>{FS=Math.max(8,Math.min(24,v));$('tabCb').style.setProperty('--cbfs',FS+'pt');$('fsV').textContent=FS+' pt';try{localStorage.setItem(KEY+'.cbfs',FS)}catch(_){}};
