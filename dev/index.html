@@ -392,7 +392,7 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
   body.printcb .ev{break-inside:avoid}
 }
 </style>
-<div class="cbtop"><details class="fmenu" id="fMenu"><summary>File ▾</summary><div class="fm" role="menu"><button type="button" role="menuitem" data-a="new">New</button><button type="button" role="menuitem" data-a="open">Open… <kbd>Ctrl+O</kbd></button><button type="button" role="menuitem" data-a="save">Save <kbd>Ctrl+S</kbd></button><button type="button" role="menuitem" data-a="saveas">Save as…</button><hr><button type="button" role="menuitem" data-a="print">Print / save PDF</button><button type="button" role="menuitem" data-a="copy">Copy as text</button></div></details><nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtSheet" aria-selected="true" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtLog" aria-selected="false" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav><span class="fsz" role="group" aria-label="Notes text size"><button type="button" id="fsDn" aria-label="Smaller text">A−</button><span id="fsV" aria-live="polite">12 pt</span><button type="button" id="fsUp" aria-label="Larger text">A+</button></span><small id="fName" class="cbsaved"></small></div><input type="file" id="fOpen" accept=".json,.cbta,application/json" hidden>
+<div class="cbtop"><details class="fmenu" id="fMenu"><summary>File ▾</summary><div class="fm" role="menu"><button type="button" role="menuitem" data-a="new">New</button><button type="button" role="menuitem" data-a="open">Open… <kbd>Ctrl+O</kbd></button><button type="button" role="menuitem" data-a="save">Save <kbd>Ctrl+S</kbd></button><button type="button" role="menuitem" data-a="saveas">Save as…</button><hr><button type="button" role="menuitem" data-a="print">Print<kbd>Ctrl+P</kbd></button><button type="button" role="menuitem" data-a="pdf">Save as PDF</button><button type="button" role="menuitem" data-a="copy">Copy as text</button></div></details><nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtSheet" aria-selected="true" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtLog" aria-selected="false" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav><span class="fsz" role="group" aria-label="Notes text size"><button type="button" id="fsDn" aria-label="Smaller text">A−</button><span id="fsV" aria-live="polite">12 pt</span><button type="button" id="fsUp" aria-label="Larger text">A+</button></span><small id="fName" class="cbsaved"></small></div><input type="file" id="fOpen" accept=".json,.cbta,application/json" hidden>
 <section id="cbvLog" class="cbsub" role="tabpanel" aria-labelledby="cbtLog" hidden>
   <div class="lgtop">
     <div class="lgf"><label>Sortie <input class="f" data-cf="sortie" aria-label="Sortie"></label><label>CPG <input class="f" data-cf="cpg" aria-label="CPG name"></label><label>Pilot <input class="f" data-cf="pilot" aria-label="Pilot name"></label></div>
@@ -428,14 +428,15 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
   </div>
 </section>
 <section id="cbvDb" class="cbsub" role="tabpanel" aria-labelledby="cbtDb" hidden>
-  <div class="cbbar"><span class="seg3" role="group" aria-label="Group notes by"><button type="button" data-g="ev">By event</button><button type="button" data-g="comp">By competency</button><button type="button" data-g="crew">By crew</button></span><button id="dbCopy" type="button">Copy debrief</button><button id="dbPrint" type="button">Print / save PDF</button><button id="dbFill" type="button">Fill written sheet</button><span class="sp"></span><small id="dbMsg" class="cbsaved"></small></div>
+  <div class="cbbar"><span class="seg3" role="group" aria-label="Group notes by"><button type="button" data-g="ev">By event</button><button type="button" data-g="comp">By competency</button><button type="button" data-g="crew">By crew</button></span><button id="dbCopy" type="button">Copy debrief</button><button id="dbPrint" type="button">Print</button><button id="dbPdf" type="button">Save PDF</button><button id="dbFill" type="button">Fill written sheet</button><span class="sp"></span><small id="dbMsg" class="cbsaved"></small></div>
   <div id="dbOut" class="db"></div>
 </section>
 <section id="cbvSheet" class="cbsub" role="tabpanel" aria-labelledby="cbtSheet">
 <div class="cbbar">
   <button id="cbAdd" type="button">+ Add event row</button>
   <span class="hlbar" role="group" aria-label="Highlight selected text"><button type="button" class="hlb r" data-c="r" title="Select text, then click (Alt+1)">Safety</button> <button type="button" class="hlb g" data-c="g" title="Select text, then click (Alt+2)">Good job</button> <button type="button" class="hlb b" data-c="b" title="Select text, then click (Alt+3)">Debrief</button> <button type="button" class="hlb" data-c="" title="Remove colour from selected text (Alt+0)">Clear colour</button></span>
-  <button id="cbPrint" type="button">Print / save PDF</button>
+  <button id="cbPrint" type="button">Print</button>
+  <button id="cbPdf" type="button">Save PDF</button>
   <button id="cbCopy" type="button">Copy as text</button>
   <button id="cbNew" type="button">New sheet</button>
   <span class="sp"></span><small id="cbSaved" class="cbsaved"></small>
@@ -472,7 +473,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.6';
+const APP_V='2026-12-15.7';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -954,7 +955,10 @@ function cbText(){const f=CB.f,L=[];L.push('MALFUNCTIONS / PROCEDURAL INSTRUMENT
   return L.join('\n')}
 cbLoad();cbRender();
 $('cbAdd').onclick=$('cbAdd2').onclick=()=>{CB.ev.push({});cbSave();cbRender();const r=$('cbEvents').lastElementChild;if(r){r.scrollIntoView({block:'nearest'});const t=r.querySelector('input');if(t)t.focus()}};
-$('cbPrint').onclick=()=>{document.body.classList.add('printcb');window.print();setTimeout(()=>document.body.classList.remove('printcb'),500)};
+// Print and Save PDF both use the browser's print dialog; Save PDF names the file and reminds to pick "Save as PDF"
+function cbOut(cls,pdf){const t0=document.title;if(pdf){document.title=fDefName().replace(/\.cbta\.json$/,'')+(cls==='printdb'?'_debrief':'');(cls==='printdb'?$('dbMsg'):$('cbSaved')).textContent='In the print window, set Destination to "Save as PDF", then Save.'}
+  document.body.classList.add(cls);window.print();setTimeout(()=>{document.body.classList.remove(cls);document.title=t0},500)}
+$('cbPrint').onclick=()=>cbOut('printcb',false);$('cbPdf').onclick=()=>cbOut('printcb',true);
 $('cbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(cbText());$('cbSaved').textContent='Copied to clipboard'}catch(_){$('cbSaved').textContent='Copy failed on this browser'}};
 for(const b of document.querySelectorAll('.hlbar button')){b.onmousedown=e=>e.preventDefault();b.onclick=()=>nbHilite(b.dataset.c)}
 document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey)return;const m={'1':'r','2':'g','3':'b','0':''}[e.key];if(m===undefined)return;const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;const n=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement);if(!n||!n.closest('.nb'))return;e.preventDefault();nbHilite(m)});
@@ -1136,7 +1140,7 @@ $('lgCopy').onclick=async()=>{try{await navigator.clipboard.writeText(lgText());
 $('lgNew').onclick=()=>{const b=$('lgNew');if(b.dataset.sure){LG=lgBlank();lgEdit=null;lgSave();lgRenderList();lgClockUI();lgPreview();b.textContent='New sortie';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Clear notes and clock? Tap again';setTimeout(()=>{b.textContent='New sortie';delete b.dataset.sure},3000)}};
 for(const b of document.querySelectorAll('#cbvDb .seg3 button'))b.onclick=()=>{DBG=b.dataset.g;try{localStorage.setItem(KEY+'.cbdbg',DBG)}catch(_){}dbRender()};
 $('dbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(dbText());$('dbMsg').textContent='Debrief copied to clipboard'}catch(_){$('dbMsg').textContent='Copy failed on this browser'}};
-$('dbPrint').onclick=()=>{document.body.classList.add('printdb');window.print();setTimeout(()=>document.body.classList.remove('printdb'),500)};
+$('dbPrint').onclick=()=>cbOut('printdb',false);$('dbPdf').onclick=()=>cbOut('printdb',true);
 $('dbFill').onclick=dbFill;
 for(const[k,[b]]of Object.entries(CBSUB))$(b).onclick=()=>cbSub(k);
 document.addEventListener('keydown',e=>{if($('tabCb').hidden)return;
@@ -1168,11 +1172,11 @@ function fNew(btn){if(!btn.dataset.sure){btn.dataset.sure=1;btn.firstChild.textC
 for(const b of document.querySelectorAll('#fMenu .fm button'))b.onclick=async()=>{const a=b.dataset.a;let close=true;
   if(a==='new')close=fNew(b);else if(a==='open')await fOpen();else if(a==='save')await fSave(false);else if(a==='saveas')await fSave(true);
   else if(a==='copy'){const t=cbCur==='db'?dbText():cbCur==='log'?lgText():cbText();try{await navigator.clipboard.writeText(t);fShow('copied')}catch(_){fShow('copy failed')}}
-  else if(a==='print'){if(cbCur==='db')$('dbPrint').click();else{if(cbCur!=='sheet')cbSub('sheet');$('cbPrint').click()}}
+  else if(a==='print'||a==='pdf'){const pdf=a==='pdf';if(cbCur==='db')cbOut('printdb',pdf);else{if(cbCur!=='sheet')cbSub('sheet');cbOut('printcb',pdf)}}
   if(close)$('fMenu').open=false};
 document.addEventListener('click',e=>{if(!e.target.closest('#fMenu'))$('fMenu').open=false});
 document.addEventListener('keydown',e=>{if($('tabCb').hidden||!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
-  if(k==='s'){e.preventDefault();fSave(e.shiftKey)}else if(k==='o'){e.preventDefault();fOpen()}});
+  if(k==='s'){e.preventDefault();fSave(e.shiftKey)}else if(k==='p'){e.preventDefault();if(cbCur==='db')cbOut('printdb',false);else{if(cbCur!=='sheet')cbSub('sheet');cbOut('printcb',false)}}else if(k==='o'){e.preventDefault();fOpen()}});
 // notes text size, datum 12 pt
 let FS=12;try{FS=+localStorage.getItem(KEY+'.cbfs')||12}catch(_){}
 const fsSet=v=>{FS=Math.max(8,Math.min(24,v));$('tabCb').style.setProperty('--cbfs',FS+'pt');$('fsV').textContent=FS+' pt';try{localStorage.setItem(KEY+'.cbfs',FS)}catch(_){}};
