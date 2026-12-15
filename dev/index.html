@@ -392,8 +392,8 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
   body.printcb .ev{break-inside:avoid}
 }
 </style>
-<div class="cbtop"><details class="fmenu" id="fMenu"><summary>File ▾</summary><div class="fm" role="menu"><button type="button" role="menuitem" data-a="new">New</button><button type="button" role="menuitem" data-a="open">Open… <kbd>Ctrl+O</kbd></button><button type="button" role="menuitem" data-a="save">Save <kbd>Ctrl+S</kbd></button><button type="button" role="menuitem" data-a="saveas">Save as…</button><hr><button type="button" role="menuitem" data-a="print">Print / save PDF</button><button type="button" role="menuitem" data-a="copy">Copy as text</button></div></details><nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtLog" aria-selected="true" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtSheet" aria-selected="false" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav><span class="fsz" role="group" aria-label="Notes text size"><button type="button" id="fsDn" aria-label="Smaller text">A−</button><span id="fsV" aria-live="polite">12 pt</span><button type="button" id="fsUp" aria-label="Larger text">A+</button></span><small id="fName" class="cbsaved"></small></div><input type="file" id="fOpen" accept=".json,.cbta,application/json" hidden>
-<section id="cbvLog" class="cbsub" role="tabpanel" aria-labelledby="cbtLog">
+<div class="cbtop"><details class="fmenu" id="fMenu"><summary>File ▾</summary><div class="fm" role="menu"><button type="button" role="menuitem" data-a="new">New</button><button type="button" role="menuitem" data-a="open">Open… <kbd>Ctrl+O</kbd></button><button type="button" role="menuitem" data-a="save">Save <kbd>Ctrl+S</kbd></button><button type="button" role="menuitem" data-a="saveas">Save as…</button><hr><button type="button" role="menuitem" data-a="print">Print / save PDF</button><button type="button" role="menuitem" data-a="copy">Copy as text</button></div></details><nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtSheet" aria-selected="true" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtLog" aria-selected="false" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav><span class="fsz" role="group" aria-label="Notes text size"><button type="button" id="fsDn" aria-label="Smaller text">A−</button><span id="fsV" aria-live="polite">12 pt</span><button type="button" id="fsUp" aria-label="Larger text">A+</button></span><small id="fName" class="cbsaved"></small></div><input type="file" id="fOpen" accept=".json,.cbta,application/json" hidden>
+<section id="cbvLog" class="cbsub" role="tabpanel" aria-labelledby="cbtLog" hidden>
   <div class="lgtop">
     <div class="lgf"><label>Sortie <input class="f" data-cf="sortie" aria-label="Sortie"></label><label>CPG <input class="f" data-cf="cpg" aria-label="CPG name"></label><label>Pilot <input class="f" data-cf="pilot" aria-label="Pilot name"></label></div>
     <div class="clock"><input id="lgMet" class="mono" value="--:--" aria-label="Sortie clock (MET). Click to set, type mm:ss and press Enter" title="Click to set the clock (mm:ss or h:mm:ss)"><button id="lgGo" type="button">Start <kbd>F8</kbd></button><button id="lgReset" type="button">Reset</button><button id="lgHelp" type="button" aria-pressed="true" title="Show or hide the shorthand and competency panel">Shorthand</button></div>
@@ -431,7 +431,7 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
   <div class="cbbar"><span class="seg3" role="group" aria-label="Group notes by"><button type="button" data-g="ev">By event</button><button type="button" data-g="comp">By competency</button><button type="button" data-g="crew">By crew</button></span><button id="dbCopy" type="button">Copy debrief</button><button id="dbPrint" type="button">Print / save PDF</button><button id="dbFill" type="button">Fill written sheet</button><span class="sp"></span><small id="dbMsg" class="cbsaved"></small></div>
   <div id="dbOut" class="db"></div>
 </section>
-<section id="cbvSheet" class="cbsub" role="tabpanel" aria-labelledby="cbtSheet" hidden>
+<section id="cbvSheet" class="cbsub" role="tabpanel" aria-labelledby="cbtSheet">
 <div class="cbbar">
   <button id="cbAdd" type="button">+ Add event row</button>
   <span class="hlbar" role="group" aria-label="Highlight selected text"><button type="button" class="hlb r" data-c="r" title="Select text, then click (Alt+1)">Safety</button> <button type="button" class="hlb g" data-c="g" title="Select text, then click (Alt+2)">Good job</button> <button type="button" class="hlb b" data-c="b" title="Select text, then click (Alt+3)">Debrief</button> <button type="button" class="hlb" data-c="" title="Remove colour from selected text (Alt+0)">Clear colour</button></span>
@@ -472,7 +472,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.5';
+const APP_V='2026-12-15.6';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -1114,7 +1114,7 @@ function refRender(){const o=$('refOut');if(o.childElementCount)return;
 // ---- sub-tabs ----
 const CBSUB={log:['cbtLog','cbvLog'],db:['cbtDb','cbvDb'],sheet:['cbtSheet','cbvSheet'],ref:['cbtRef','cbvRef']};
 let cbCur='log';
-function cbSub(t){if(!CBSUB[t])t='log';cbCur=t;for(const[k,[b,p]]of Object.entries(CBSUB)){$(b).setAttribute('aria-selected',k===t);$(p).hidden=k!==t}
+function cbSub(t){if(!CBSUB[t])t='sheet';cbCur=t;for(const[k,[b,p]]of Object.entries(CBSUB)){$(b).setAttribute('aria-selected',k===t);$(p).hidden=k!==t}
   try{localStorage.setItem(KEY+'.cbsub',t)}catch(_){}
   if(t==='db')dbRender();if(t==='ref')refRender();if(t==='sheet')cbRender();if(t==='log'){lgSyncFields();lgRenderList(true);setTimeout(()=>$('lgIn').focus(),0)}}
 function lgSyncFields(){for(const i of document.querySelectorAll('#cbvLog [data-cf]'))i.value=CB.f[i.dataset.cf]||''}
@@ -1144,7 +1144,7 @@ document.addEventListener('keydown',e=>{if($('tabCb').hidden)return;
   if(cbCur!=='log'||e.ctrlKey||e.metaKey||e.altKey||e.key.length!==1)return;const t=e.target;if(t&&(t.closest('input,textarea,select,[contenteditable]')))return;$('lgIn').focus()});
 setInterval(()=>{if(!$('tabCb').hidden&&cbCur==='log')lgClockUI()},500);
 lgClockUI();lgPreview();
-try{cbSub(localStorage.getItem(KEY+'.cbsub')||'log')}catch(_){cbSub('log')}
+cbSub('sheet')
 {let sh=true;try{sh=localStorage.getItem(KEY+'.cbside')!=='0'}catch(_){}
  const ap=()=>{document.querySelector('.lggrid').classList.toggle('noside',!sh);$('lgHelp').setAttribute('aria-pressed',sh)};ap();
  $('lgHelp').onclick=()=>{sh=!sh;try{localStorage.setItem(KEY+'.cbside',sh?'1':'0')}catch(_){}ap()}}
