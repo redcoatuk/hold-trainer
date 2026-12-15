@@ -70,14 +70,14 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 </style>
 <button id="upd">A new version is available. Tap to update.</button>
 <style>
-.tabs.nocb{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tabs.nocb #tC{display:none}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;background:var(--card)}
+.tabs.nocb{grid-template-columns:1.3fr 1fr 1fr .6fr!important}.tabs.nocb #tC{display:none}.tabs.nocb button{font-size:14px;padding:6px 3px}
+.tabs{display:grid;grid-template-columns:1.25fr 1fr 1fr .8fr .6fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;background:var(--card)}
 .tabs button{border:0;border-radius:0;font-weight:700;min-height:48px;line-height:1.2;padding:6px 8px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--card)}
 #tabWx,#tabFq{max-width:720px;margin:0 auto}
 .wxh{margin:0 0 6px;font-size:20px}
 </style>
-<nav class="tabs" role="tablist" aria-label="Sections"><button role="tab" id="tH" aria-selected="true" aria-controls="tabHold">Hold entry trainer</button><button role="tab" id="tW" aria-selected="false" aria-controls="tabWx">LCT weather</button><button role="tab" id="tF" aria-selected="false" aria-controls="tabFq">Frequencies</button><button role="tab" id="tC" aria-selected="false" aria-controls="tabCb">CBTA</button></nav>
+<nav class="tabs" role="tablist" aria-label="Sections"><button role="tab" id="tH" aria-selected="true" aria-controls="tabHold">Hold entry trainer</button><button role="tab" id="tW" aria-selected="false" aria-controls="tabWx">LCT weather</button><button role="tab" id="tF" aria-selected="false" aria-controls="tabFq">Frequencies</button><button role="tab" id="tC" aria-selected="false" aria-controls="tabCb">CBTA</button><button role="tab" id="tR" aria-selected="false" aria-controls="tabRt">RT</button></nav>
 <div id="tabHold" role="tabpanel">
 <div class="grid">
 <section class="card" aria-label="Inputs">
@@ -491,6 +491,105 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
 </section>
 <section id="cbvRef" class="cbsub" role="tabpanel" aria-labelledby="cbtRef" hidden><div id="refOut" class="ref"></div></section>
 </div>
+<div id="tabRt" role="tabpanel" hidden>
+<style>
+/* RT tab: every rule is scoped to #tabRt (or body.printrt for printing) so nothing leaks onto other tabs */
+#tabRt{max-width:1400px;margin:0 auto;--ac:light-dark(#0b7fa8,#3cc8f0);--atc:light-dark(#b5179e,#ff5fd7)}
+#tabRt [hidden]{display:none!important}
+#tabRt button{min-height:30px;padding:0 10px;font-size:13px;border-radius:8px}
+#tabRt input,#tabRt select{font:inherit;font-size:14px;min-height:32px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:3px 8px}
+#tabRt .rtgrid{display:grid;grid-template-columns:190px minmax(0,1fr) 380px;gap:14px;align-items:start}
+#tabRt .rtnav{position:sticky;top:8px;display:flex;flex-direction:column;gap:2px;font-size:14px}
+#tabRt .rtnav a{color:var(--ink);text-decoration:none;padding:5px 8px;border-radius:8px}
+#tabRt .rtnav a:hover{background:var(--card)}
+#tabRt .rtnav a.sec{font-weight:700;margin-top:8px}
+#tabRt .rtnav a.sub{color:var(--mute);font-size:13px;padding-left:16px}
+#tabRt .rtsearch{width:100%;font-size:16px;min-height:40px;margin-bottom:10px}
+#tabRt .rth2{font-size:18px;margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--ink)}
+#tabRt .rth2:first-child{margin-top:0}
+#tabRt .rtc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+#tabRt .rtc h3{margin:0;font-size:16px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+#tabRt .rtc h3 .pr{font:12px "B612 Mono",monospace;color:var(--mute);font-weight:400}
+#tabRt .rtc h3 button{margin-left:auto}
+#tabRt .rtd{font-size:13px;color:var(--mute);margin:6px 0 0}
+#tabRt .rtx{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:8px}
+#tabRt .rtx .hd{font:700 11px "B612",sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+#tabRt .rtx .lb{grid-column:1/-1;font-size:13px;font-weight:700;margin-top:6px}
+#tabRt .rtx .nt{grid-column:1/-1;font-size:12px;color:var(--mute)}
+#tabRt .ph{grid-column:1;display:flex;gap:6px;align-items:flex-start;border-left:4px solid var(--ac);background:var(--bg);border-radius:6px;padding:5px 6px 5px 9px;font-size:14px;line-height:1.4;cursor:pointer}
+#tabRt .ph.c{grid-column:2;border-left-color:var(--atc)}
+#tabRt .ph span{flex:1}
+#tabRt .ph button{min-height:24px;padding:0 7px;font-size:13px;flex:none;opacity:.55}
+#tabRt .ph:hover button,#tabRt .ph button:focus-visible{opacity:1}
+#tabRt .ph.ok{outline:2px solid var(--hold)}
+#tabRt i.v{font-style:normal;color:var(--warn);font-weight:700}
+#tabRt mark{background:light-dark(#ffe27a,#6b5a00);color:inherit;border-radius:2px}
+#tabRt table{border-collapse:collapse;font-size:13px;margin-top:8px;width:100%}
+#tabRt th,#tabRt td{border:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+#tabRt ol{margin:4px 0 4px 1.4em;padding:0;font-size:13px;columns:2}
+#tabRt .rtsrc{font-size:12px;color:var(--mute);margin-top:14px}
+#tabRt .rtnone{color:var(--mute);padding:20px 0}
+/* pick list */
+#tabRt .rtpl{position:sticky;top:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;max-height:calc(100vh - 16px);display:flex;flex-direction:column;gap:8px}
+#tabRt .rtpl h2{margin:0;font-size:16px}
+#tabRt .rtpl .row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#tabRt .rtpl .row label{flex:1;font-size:12px;color:var(--mute);display:flex;gap:4px;align-items:center}
+#tabRt .rtpl .row input{flex:1;min-width:80px}
+#tabRt .rtpl .hint{font-size:12px;color:var(--mute);margin:0}
+#tabRt #rtTitle{font-weight:700;width:100%}
+#tabRt .rtitems{overflow-y:auto;flex:1;min-height:120px;display:flex;flex-direction:column;gap:5px;padding:2px}
+#tabRt .it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px;align-items:start;border-left:4px solid var(--ac);background:var(--bg);border-radius:6px;padding:4px}
+#tabRt .it.c{border-left-color:var(--atc)}
+#tabRt .it.fill{outline:1px dashed var(--warn)}
+#tabRt .it .who{min-height:26px;padding:0;font:700 11px "B612",sans-serif}
+#tabRt .it textarea{font:14px/1.4 "B612",sans-serif;border:1px solid transparent;background:transparent;color:var(--ink);resize:none;overflow:hidden;padding:3px 4px;border-radius:4px;width:100%}
+#tabRt .it textarea:focus{border-color:var(--line);background:var(--card);outline:none}
+#tabRt .it .ctl{display:flex;gap:2px}
+#tabRt .it .ctl button{min-height:20px;padding:0 6px;font-size:11px;border-radius:5px}
+#tabRt .empty{font-size:13px;color:var(--mute);padding:10px;border:1px dashed var(--line);border-radius:8px}
+#tabRt .msg{font-size:12px;color:var(--hold);min-height:1em}
+@media(max-width:1180px){#tabRt .rtgrid{grid-template-columns:minmax(0,1fr) 320px}#tabRt .rtnav{display:none}}
+@media(max-width:740px){#tabRt .rtgrid{grid-template-columns:1fr}#tabRt .rtpl{position:static;max-height:none}#tabRt .rtjump.rtjump{display:block}}
+#tabRt .rtjump{display:none;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;min-height:40px;border-radius:20px;background:var(--ink);color:var(--card);font-weight:700;box-shadow:0 2px 8px #0004}
+@media(max-width:560px){#tabRt .rtx{grid-template-columns:1fr}#tabRt .rtx .hd{display:none}#tabRt .ph,#tabRt .ph.c{grid-column:1}#tabRt .ph.c{margin-left:22px}#tabRt .ph::before{content:'A/C';font:700 10px 'B612',sans-serif;color:var(--ac);padding-top:3px;flex:none}#tabRt .ph.c::before{content:'ATC';color:var(--atc)}#tabRt ol{columns:1}#tabRt .ph button{opacity:1}}
+#tabRt .rtpo{display:none}
+@media print{
+  body.printrt header,body.printrt .tabs,body.printrt #upd,body.printrt .devbar,body.printrt [role=tabpanel]:not(#tabRt),body.printrt #tabRt .rtgrid{display:none!important}
+  body.printrt .wrap{padding:0;max-width:none}
+  body.printrt #tabRt .rtpo{display:block;font-size:12.5pt;line-height:1.45}
+  body.printrt #tabRt .rtpo h1{font-size:18pt;margin:0 0 10pt}
+  body.printrt #tabRt .rtpo .pl{display:grid;grid-template-columns:42pt 1fr;gap:8pt;padding:3pt 0 3pt 8pt;border-left:4pt solid var(--ac);margin-bottom:4pt;break-inside:avoid}
+  body.printrt #tabRt .rtpo .pl.c{border-left-color:var(--atc)}
+  body.printrt #tabRt .rtpo .pl b{font-size:9pt;padding-top:2pt}
+  body.printrt #tabRt .rtpo h2{font-size:13pt;margin:12pt 0 5pt;break-after:avoid}
+  body.printrt #tabRt .rtpo .src{font-size:8pt;color:#666;margin-top:12pt}
+  body.printrt #tabRt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+<div class="rtgrid">
+<nav class="rtnav" id="rtNav" aria-label="RT sections"></nav>
+<div class="rtmain">
+<input id="rtQ" class="rtsearch" type="search" placeholder="Search phrases, e.g. freecall, glidepath, hold" aria-label="Search RT phrases">
+<div id="rtOut"></div>
+<p class="rtsrc">Source: CAA CAP 413 Radiotelephony Manual, Edition 24 (1 July 2026), Chapter 10 Military Specific Phraseology. Fast jet procedures are left out. Paragraph numbers refer to CAP 413. Training reference only: check the current edition and local orders.</p>
+</div>
+<aside class="rtpl" aria-label="Reading list">
+<h2>Reading list</h2>
+<div class="row noprint"><select id="rtLists" aria-label="Saved reading lists"></select><button type="button" id="rtNew">New</button><button type="button" id="rtDel">Delete</button></div>
+<input id="rtTitle" aria-label="Reading list title" placeholder="Title, e.g. Sortie 3 PAR recovery">
+<div class="noprint">
+<div class="row"><label>Callsign <input id="rtCs" placeholder="e.g. Ugly 51" aria-label="Callsign to use"></label><label>Unit <input id="rtUnit" placeholder="e.g. Wattisham" aria-label="Unit name to use"></label></div>
+<p class="hint">Click a phrase, or + on a phrase or card, to add it. The callsign and unit above replace the book's examples as you add. Edit any line in the list; lines with (blanks) still to fill are outlined.</p>
+<div class="row"><input id="rtFind" placeholder="Find" aria-label="Find in list"><input id="rtRep" placeholder="Replace with" aria-label="Replace with"><button type="button" id="rtRepGo">Replace all</button></div>
+</div>
+<div id="rtItems" class="rtitems"></div>
+<div class="row noprint"><button type="button" id="rtAddA">+ A/C line</button><button type="button" id="rtAddC">+ ATC line</button><span style="flex:1"></span><button type="button" id="rtCopy">Copy</button><button type="button" id="rtPrint">Print</button><button type="button" id="rtClear">Clear</button></div>
+<div class="msg noprint" id="rtMsg" aria-live="polite"></div>
+</aside>
+</div>
+<div id="rtPrintOut" class="rtpo"></div>
+<button type="button" class="rtjump" id="rtJump">Reading list</button>
+</div>
 </div>
 
 <script>
@@ -504,7 +603,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.15';
+const APP_V='2026-12-15.17';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -1013,7 +1112,7 @@ run();
   hp.addEventListener('input',()=>{const v=parseFloat(hp.value);if(!isNaN(v))ig.value=(v*K).toFixed(2)});
   ig.addEventListener('input',()=>{const v=parseFloat(ig.value);if(!isNaN(v))hp.value=Math.round(v/K)});
   for(const el of[hp,ig]){el.addEventListener('focus',()=>{el.dataset.prev=el.value;el.value=''});el.addEventListener('blur',()=>{if(el.value.trim()==='')el.value=el.dataset.prev||''})}}
-const TABS={hold:['tH','tabHold','Hold entry trainer'],wx:['tW','tabWx','LCT weather'],freq:['tF','tabFq','Frequencies'],cbta:['tC','tabCb','CBTA']};
+const TABS={hold:['tH','tabHold','Hold entry trainer'],wx:['tW','tabWx','LCT weather'],freq:['tF','tabFq','Frequencies'],cbta:['tC','tabCb','CBTA'],rt:['tR','tabRt','RT phraseology']};
 // CBTA is for PC and iPad only: hide it on phones (small touch screens; iPads, including iPadOS reporting as a Mac, are allowed)
 const IS_PHONE=(()=>{const ua=navigator.userAgent||'';if(/iPhone|iPod|Windows Phone/i.test(ua)||/Android.+Mobile/i.test(ua))return true;
   const touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;return touch&&Math.min(screen.width,screen.height)<600})();
@@ -1310,7 +1409,7 @@ document.addEventListener('keydown',e=>{if($('tabCb').hidden||!(e.ctrlKey||e.met
 let FS=12;try{FS=+localStorage.getItem(KEY+'.cbfs')||12}catch(_){}
 const fsSet=v=>{FS=Math.max(8,Math.min(24,v));$('tabCb').style.setProperty('--cbfs',FS+'pt');$('fsV').textContent=FS+' pt';try{localStorage.setItem(KEY+'.cbfs',FS)}catch(_){}};
 $('fsDn').onclick=()=>fsSet(FS-1);$('fsUp').onclick=()=>fsSet(FS+1);$('fsV').ondblclick=()=>fsSet(12);$('fsV').title='Double-click to reset to 12 pt';fsSet(FS);
-$('tH').onclick=()=>setTab('hold');$('tW').onclick=()=>setTab('wx');$('tF').onclick=()=>setTab('freq');$('tC').onclick=()=>setTab('cbta');
+$('tH').onclick=()=>setTab('hold');$('tW').onclick=()=>setTab('wx');$('tF').onclick=()=>setTab('freq');$('tC').onclick=()=>setTab('cbta');$('tR').onclick=()=>setTab('rt');
 try{setTab(localStorage.getItem(KEY+'.tab')||'hold')}catch(_){}
 // ---- Frequencies ----
 let FQ=null;
@@ -1357,6 +1456,352 @@ $('simDef').onclick=async()=>{sput('txt',null);sput('src',null);sput('sc','0');S
 if(sget('mode')==='sim')setWxMode('sim',true);
 {const ic=$('icao');ic.addEventListener('focus',()=>{ic.dataset.prev=ic.value;ic.value=''});ic.addEventListener('blur',()=>{if(!ic.value.trim())ic.value=ic.dataset.prev||''});
  try{const s=localStorage.getItem(KEY+'.icao');if(s)ic.value=s}catch(_){}}
+}
+</script>
+<script>
+// CAP 413 Edition 24 (1 July 2026), Chapter 10: Military Specific Phraseology. Fast jet sections left out.
+// Row types: L label, A aircraft, C ATC (controller), N note, O ordered list, T table [head,...rows]
+const RT_SECS=[['app','Instrument approaches'],['hold','Holding and TACAN'],['emg','Emergencies'],['enr','En route and airspace'],['aero','Aerodrome and circuit'],['gen','General']];
+const RT=[
+{s:'app',t:'PAR',p:'10.30',r:[
+ ['L','Whilst positioning for the approach'],
+ ['C','Gauntlet 25, vectoring for PAR runway 23, procedure minimum (number) feet'],
+ ['A','Gauntlet 25, (number) feet, touch and go for further'],
+ ['L','Initial contact to Talkdown controller'],
+ ['A','Markston, talkdown, Gauntlet 25'],
+ ['C','Gauntlet 25, Markston talkdown, identified 8 miles, read back QNH/QFE'],
+ ['A','1015 set, Gauntlet 25'],
+ ['C','Do not acknowledge further instructions unless requested'],
+ ['L','Glidepath information during the approach and final stages of the approach'],
+ ['C','Well left of centreline, approaching descent point'],
+ ['C','Begin descent now for a (number) degree glidepath*'],
+ ['C','Slightly above/below glidepath correcting nicely/slowly/rapidly'],
+ ['C','Well above/below glidepath not correcting'],
+ ['C','Dangerously below glidepath, acknowledge'],
+ ['A','Roger, Gauntlet 25'],
+ ['N','* “Do not acknowledge further instructions unless requested” can be added to this instruction if it has not previously been passed.'],
+ ['L','Position in relation to the extended centreline (may follow a turn instruction or be used in isolation)'],
+ ['C','Well left of centreline'],['C','Left of centreline'],['C','Slightly right of centreline'],['C','Right of centreline'],['C','On centreline'],
+ ['L','General position information'],
+ ['C','(Number) miles [from touchdown]'],
+ ['L','Gear check, at an appropriate point before obtaining a clearance from the Aerodrome controller'],
+ ['C','(Number) miles, check gear acknowledge'],
+ ['A','Gear down, Gauntlet 25'],
+ ['C','(Callsign) cleared to (intentions), (circuit state), (any additional information) acknowledge'],
+ ['A','(intentions), (callsign)'],
+ ['L','Final stages of the approach'],
+ ['C','Approaching decision height'],
+ ['C','Passing decision height'],
+ ['C','Gauntlet 25, approach completed continue with Markston tower, Stud xx (insert local stud number)'],
+ ['A','Gauntlet 25, changing to (appropriate stud or frequency)']]},
+{s:'app',t:'PAR azimuth only / SRA',p:'10.31–10.32',d:'When PAR is not available, the surveillance system may be used to carry out a non-precision Surveillance Radar Approach (SRA). Using this procedure, or when practising for it (PAR Azimuth Only), the controller passes instructions and information so the pilot can follow a pre-determined approach path to a position from which a visual landing or circuit can be made.',r:[
+ ['L','Whilst positioning for the approach'],
+ ['C','Gauntlet 25, PAR Az Only/SRA runway 23, procedure minimum (number) feet'],
+ ['A','Gauntlet 25, (number) feet, touch and go for further'],
+ ['L','Initial contact to Talkdown controller'],
+ ['A','Markston, talkdown, Gauntlet 25'],
+ ['C','Gauntlet 25, Markston talkdown, identified 8 miles, read back QNH/QFE'],
+ ['A','1015 set, Gauntlet 25'],
+ ['C','Do not acknowledge further instructions unless requested'],
+ ['L','Centreline information during the approach (may follow a turn instruction or be used in isolation)'],
+ ['C','Well left of centreline'],['C','Slightly right of centreline'],['C','Right of centreline'],['C','On centreline'],
+ ['C','Approaching descent point'],
+ ['C','Begin descent now for a (number) degree glidepath*'],
+ ['C','(number) miles, (number) feet**'],
+ ['N','* “Do not acknowledge further instructions unless requested” can be added if not previously passed. ** Advisory information is given at ½ NM intervals.'],
+ ['L','Gear check, at an appropriate point before obtaining a clearance from the Aerodrome controller'],
+ ['C','(Number) miles, check gear acknowledge'],
+ ['A','Gear down, Gauntlet 25'],
+ ['L','Final stages of the approach'],
+ ['C','Approaching Minimum Descent Height*'],
+ ['C','Approaching Missed Approach Point'],
+ ['C','Passing Missed Approach Point'],
+ ['C','Gauntlet 25 approach complete continue with Markston tower, Stud xx (insert local stud number)'],
+ ['N','* When the Minimum Descent Height is within ½ NM of the Missed Approach Point, “Approaching Minimum Descent Height” is not included.']]},
+{s:'app',t:'ILS (surveillance monitored)',p:'Ch 10, ILS',r:[
+ ['C','Gauntlet 25, 2000 feet wind (number)'],
+ ['C','Gauntlet 25, vectoring for ILS runway 23, procedure minimum (number) feet'],
+ ['A','Gauntlet 25, (number) feet, touch and go for further'],
+ ['C','Gauntlet 25, report Localiser established, checks complete*'],
+ ['A','Gauntlet 25, Localiser established, checks complete'],
+ ['N','* “Checks complete” may be omitted if already completed.'],
+ ['L','Initial contact with Talkdown controller (ATS surveillance system monitored ILS)'],
+ ['A','Markston talkdown, Gauntlet 25'],
+ ['C','Gauntlet 25, Markston talkdown, identified 8 miles, read back QNH/QFE'],
+ ['A','1015 set, Gauntlet 25'],
+ ['C','Gauntlet 25, report glidepath descending gear down'],
+ ['A','Glidepath descending gear down, Gauntlet 25'],
+ ['L','Final stages of the approach'],
+ ['C','Approaching Decision Height*'],
+ ['C','Passing Decision Height*'],
+ ['C','Approaching Minimum Descent Height**'],
+ ['C','Approaching Missed Approach Point**'],
+ ['C','Passing Missed Approach Point**'],
+ ['C','Gauntlet 25 approach complete, continue with Markston tower, Stud xx (insert local stud number)'],
+ ['N','* Full ILS. ** ILS localiser only procedure. When the Minimum Descent Height is within ½ NM of the Missed Approach Point, “Approaching Minimum Descent Height” is not included.']]},
+{s:'app',t:'Military missed approach',p:'10.43–10.44',d:'At variance to Chapter 4, a controller instructing an aircraft on an instrument approach at a military unit to carry out a Missed Approach Procedure uses the phraseology below.',r:[
+ ['C','Gauntlet 25, execute Missed Approach Procedure, acknowledge'],
+ ['A','Executing Missed Approach Procedure, Gauntlet 25'],
+ ['N','Within the visual circuit, Chapter 4 phraseology is used. On being told to go around, the aircraft breaks off the approach and climbs to circuit height, normally on the deadside (or as briefed at specific aerodromes).']]},
+{s:'app',t:'Low level QGH (controlled descent through cloud)',p:'10.58, 10.62–10.66',d:'A QGH lets a pilot, with a ground-interpreted DF aid, descend through cloud to a position near the airfield for a visual approach and landing, or into coverage of another aid. The low level procedure is for aircraft below FL120. Except in emergency, an aircraft below the minimum safe flight level, safety height or altitude is not homed; it is told to climb first.',r:[
+ ['L','Initial call'],
+ ['A','Markston Approach, UAS 21, position (number), FL/Altitude (number), request QGH'],
+ ['L','Homing'],
+ ['C','UAS 21, Markston Approach, set heading (number) degrees, fly at FL/feet (number)*'],
+ ['A','Steady heading (number) degrees, maintaining FL/feet (number), UAS 21'],
+ ['N','* If below Transition Level, RPS to be given. QDMs or QTEs are obtained as required to home the aircraft to the overhead.'],
+ ['L','Overhead (two DF overhead indications are needed)'],
+ ['C','U21, transmit for overhead'],
+ ['A','Transmitting for overhead, U 21'],
+ ['C','U 21, indicating overhead, turn left/right heading (number) degrees'],
+ ['L','Outbound'],
+ ['A','U21, steady heading (number) degrees'],
+ ['C','U 21, set QFE (number) hectopascal'],
+ ['A','QFE (number) hectopascal set, U 21'],
+ ['C','U 21, descend to height (number) feet'],
+ ['L','Inbound turn'],
+ ['N','Given at the end of the timed run. Normally level; exceptionally it may be given in the descent, keeping at least 1000 ft obstacle clearance.'],
+ ['L','Inbound (final approach): QDM checks continue until safely within the final approach area'],
+ ['A','U21, steady heading (number) degrees'],
+ ['C','U 21, continue descent to MDH'],
+ ['C','U 21, maintain (number) feet, report aerodrome in sight'],
+ ['A','Aerodrome in sight, U 21'],
+ ['N','The book prints the last call as “U 21, report aerodrome in sight” against the aircraft; shown here as the readback used in the High Level QGH.']]},
+{s:'hold',t:'TACAN approach and holding',p:'10.55–10.56',d:'The controller finds out whether the pilot needs to hold at the Initial Approach Fix and asks for a report approaching the fix. What follows depends on whether holding is required.',r:[
+ ['L','Initial positioning'],
+ ['A','Markston Approach, VYT 21, 320 Markston at 25 miles heading 170, FL 110, request TACAN to ILS'],
+ ['C','VYT 21, Markston Approach, identified FL 110, own navigation to the initial approach fix, report steady with heading'],
+ ['L','Holding required'],
+ ['A','(Callsign), approaching the fix'],
+ ['C','(Callsign), report established in the hold'],
+ ['A','(Callsign), established in the hold'],
+ ['C','(Callsign), report approaching the fix ready for the procedure'],
+ ['A','(Callsign), approaching the fix ready for the procedure'],
+ ['C','(Callsign), clear TACAN approach, Runway (designator) QNH/QFE (number), report leaving FL (number), [two thousand foot wind (2000ft wind)]'],
+ ['L','No holding required: the clearance above can be given on the first report'],
+ ['L','Clearance cannot be issued yet'],
+ ['A','(Callsign), approaching the fix ready for the procedure'],
+ ['C','(Callsign), continue to hold, report approaching the fix'],
+ ['N','The controller may give the time at which the aircraft can continue, or when a further clearance will be given.']]},
+{s:'emg',t:'Speechless procedure: code',p:'10.36–10.38',d:'If an aircraft loses the ability to transmit speech, the pilot adopts the speechless procedure. ● is a short carrier-wave-only transmission; ▬ is a long transmission. One long transmission means the requested manoeuvre or action has been completed.',r:[
+ ['T',['Code','Meaning'],['●','Yes'],['● ●','No'],['● ● ●','Say again'],['● ● ● ●','Homing / request assistance'],['▬ ● ● ▬','Further emergency'],['▬','Manoeuvre or action completed']]]},
+{s:'emg',t:'Speechless procedure: recovery',p:'10.38–10.42',r:[
+ ['A','● ● ● ●'],
+ ['C','Speechless aircraft, Markston Approach, do you require recovery to Markston?'],
+ ['N','If the answer is no (● ●), the controller uses yes/no questions to find the pilot’s intentions and gives what help they can.'],
+ ['L','If the answer is yes (●)'],
+ ['C','Speechless aircraft, adopt the callsign Speechless 1*, is this a practice?'],
+ ['N','* Further speechless aircraft are numbered in sequence.'],
+ ['C','Speechless 1, do you have any other form of [practice] emergency?'],
+ ['L','Identification: the pilot may already be receiving a service'],
+ ['C','Speechless aircraft, were you formerly (callsign)?'],
+ ['L','Transfer: the pilot calls the receiving controller with the homing / request assistance call'],
+ ['A','● ● ● ●'],
+ ['C','Speechless aircraft, Markston talkdown, are you Speechless 1 from Markston Director?'],
+ ['L','A gear check for a speechless aircraft must be a direct question'],
+ ['C','Speechless 1, is your gear down?'],
+ ['N','The controller then finds the type of recovery needed, identifies the aircraft and positions it. It may be necessary to ask about casualties. If a further emergency is indicated at any point, questioning starts again, time permitting.']]},
+{s:'emg',t:'Speechless procedure: further emergency questions (rotary wing)',p:'10.40, Table 6',d:'Asked in sequence. If the answer to a main question is no, move to the supplementary questions. The fixed wing column is left out here.',r:[
+ ['T',['Main question','Supplementary questions (rotary wing)'],
+  ['Can you maintain height?','Do you have a control problem? · Do you have an engine failure? · Are you affected by icing?'],
+  ['Can you carry out a normal recovery?','Are you short of fuel? · Do you have single engine failure? · Do you have an instrument failure? · Do you have electrical failure? · Do you have hydraulic failure?'],
+  ['Can you carry out a normal landing?','Do you have an undercarriage problem? · Can you hover? · Do you require a running landing?']]]},
+{s:'emg',t:'No compass / no gyro',p:'10.68–10.69',d:'If the aircraft does not track as expected for its heading, the controller may suspect a compass and/or gyro failure, confirm the heading, then start the procedure.',r:[
+ ['C','(Callsign), confirm heading'],
+ ['A','(Callsign), heading (heading)'],
+ ['C','(Callsign), suspect unserviceable compass and gyro. Adopt no compass no gyro procedure, make all turns rate one, start and stop turns on the executive word now. [Is this a practice?]'],
+ ['A','(Callsign), adopting [no compass or no gyro] procedure, this is [not] a practice'],
+ ['L','Turn instructions once adopted'],
+ ['C','(Callsign), turn [left or right] now'],
+ ['A','Turning [left or right], (callsign)'],
+ ['C','(Callsign), stop turn now'],
+ ['A','Stop turn, (callsign)']]},
+{s:'emg',t:'Squawk emergency',p:'10.7, Table 3',r:[
+ ['C','(Callsign), squawk emergency'],
+ ['C','(Callsign), squawk 7700'],
+ ['N','Meaning: select EMERGENCY. Some nations use “Squawk MAYDAY” (see Chapter 5 for civil usage). RTF failure and hijack squawks are given by code: squawk 7600 and squawk 7500.']]},
+{s:'emg',t:'Suspected hypoxia',p:'10.26',d:'If a controller suspects the pilot is suffering from hypoxia, they transmit with appropriate urgency:',r:[
+ ['C','Oxygen! Oxygen! Oxygen! Descend below 10,000ft*'],
+ ['N','* Or the altitude required by AP 3458, Aircraft Emergency Reference Cards.']]},
+{s:'emg',t:'Jamming',p:'10.35',d:'Used to ask for jamming or interference on a frequency or surveillance system to stop. If the callsign is not known, use “All Stations”, or the generic callsign “Hooter” on 243.0 MHz.',r:[
+ ['C','Rider 21, cease jamming'],
+ ['A','Rider 21, jamming ceased [at time (number)]']]},
+{s:'emg',t:'Contact lost (formations)',p:'10.47',d:'“Contact lost” from a pilot means one or more elements of a formation has lost visual or station-keeping equipment contact. The formation uses standard procedures to separate; the controller should be ready to identify individual elements and give instructions to rejoin. Pilots may set 7700 on losing contact.',r:[]},
+{s:'enr',t:'Freecall and continue with',p:'10.5, 10.48–10.49',d:'Contact: a radar handover has taken place. Continue with: the aircraft is already in contact with the next unit, or its details have been prenoted, but no radar handover has taken place. Freecall: landline contact with the next controller was not possible, so be ready to give full position, heading and level.',r:[
+ ['L','Freecall'],
+ ['C','Ranger 22, unable to arrange a handover to Wadford, your position 10 miles east of Smallville, freecall Wadford Approach 345.67'],
+ ['A','Freecall Wadford Approach 345.67, Ranger 22'],
+ ['L','Continue with'],
+ ['C','Mission 59C, unable to arrange a handover to Wadford, your position 10 miles east of Smallville, continue with Wadford Approach 345.67'],
+ ['A','Continue with Wadford Approach 345.67, Mission 59C']]},
+{s:'enr',t:'Descent to low level',p:'10.33–10.34',d:'When a pilot needs to descend below the controller’s terrain safe level, the controller reminds them of terrain responsibility, and may warn of reduced traffic information if surveillance coverage is affected.',r:[
+ ['A','Tiger 2, request descent to low-level'],
+ ['C','Tiger 2, taking your own terrain clearance, descent approved'],
+ ['A','Tiger 2, my own terrain clearance, descent approved']]},
+{s:'enr',t:'MATZ penetration',p:'10.71–10.76',d:'Call when 15 NM or 5 minutes from the boundary, whichever is sooner. When asked to pass your message, give: callsign/type, departure point and destination, present position, level, and additional details/intentions (e.g. flight rules, next route point). Do not change heading or level without warning, and report leaving the MATZ.',r:[
+ ['A','Westbury Approach, G-ABCD, request MATZ and ATZ penetration'],
+ ['C','G-ABCD, Westbury Approach, pass your message'],
+ ['A','G-ABCD, Cessna 172, from Borton to Walden, over Middleton, altitude 2500 feet Wessex 1005, VFR, tracking to Wells'],
+ ['C','G-CD, MATZ and ATZ penetration approved, at 1500 ft on Westbury QNH/QFE 1001'],
+ ['A','MATZ and ATZ penetration approved, cross MATZ at 1500 ft on Westbury QNH/QFE 1001, G-CD'],
+ ['C','G-CD, report entering and leaving the MATZ'],
+ ['A','Wilco, G-CD'],
+ ['L','ATZ penetration not possible'],
+ ['C','G-CD, MATZ penetration approved, remain outside the ATZ'],
+ ['L','Combined MATZ (CMATZ): clearance is needed for each embedded ATZ; the pilot may ask the controller to get it'],
+ ['A','G-CD, request penetration of Westbury MATZ and ATZ and Eastbury ATZ'],
+ ['C','G-CD, penetration of Westbury MATZ approved. Remain outside the Westbury and Eastbury ATZ']]},
+{s:'enr',t:'Operating in a block',p:'10.51',d:'A block is a height band, normally in flight levels. The aircraft stays not below the lowest and not above the highest level.',r:[
+ ['A','C55, request operate in the block FL 120 to FL 190'],
+ ['C','C55, operate in the block FL 120 to FL 190']]},
+{s:'enr',t:'Persons on board (POB)',p:'10.52',r:[
+ ['C','C55, request POB'],
+ ['A','C55, (number) POB']]},
+{s:'enr',t:'Unassured surveillance data',p:'10.50',d:'Used so that aircrew know unassured aircraft surveillance data is being used.',r:[
+ ['C','Marston 25, report of traffic (number of miles and generic geographical position), estimated height (if available), glider reported by… (additional information as required)']]},
+{s:'enr',t:'Military safety broadcast (Securité)',p:'10.77',d:'A broadcast with information affecting safety, but not an emergency. SECURITÉ is spoken SEC-URI-TAY, three times. No acknowledgement is required; aircraft may call for details.',r:[
+ ['C','SECURITÉ SECURITÉ SECURITÉ, All traffic, Westbury Approach, D527 now active for live firing, surface to 2500 feet']]},
+{s:'aero',t:'Weather and aerodrome information',p:'10.9–10.12',d:'With ATIS, each weather is given a letter code (not I, O, Q or Z). Quote the letter on first contact with each ATC element, and confirm the runway before taxiing or joining. Without ATIS, the abbreviated form is only used if the colour code is better than GREEN.',r:[
+ ['L','Long form, in this order'],
+ ['O',['Aerodrome letter/code','Time','Runway in use','Surface wind','Colour state','Visibility','General weather (e.g. fog, rain)','Cloud levels and amounts','Temperature','Altimeter setting','Runway condition reading (RC) / RVR (if applicable)','Unserviceable aids/facilities']],
+ ['L','Short form, in this order'],
+ ['O',['Aerodrome letter/code','Time','Runway in use','Surface wind','Colour state','Altimeter setting','Unserviceable aids/facilities']],
+ ['N','If a pilot asks to use QNH on final approach, the controller may give QNH and elevation instead of QFE.']]},
+{s:'aero',t:'Joining the visual circuit',p:'10.15',d:'A join through the Initial Point may include a break from the deadside. Circuits are left-handed unless stated. Call ideally 3 to 5 minutes from the aerodrome or initial point. Inside the initial point, local sequencing procedures may apply.',r:[
+ ['A','Markston Tower, VYT 21, 10 miles east, request initial for runway 05, information Bravo'],
+ ['C','VYT 21, Markston Tower, join, 2 in'],
+ ['A','Join, V 21'],
+ ['L','No current ATIS code passed'],
+ ['A','Markston Tower, VYT 21, 10 miles east, request initial for runway 05'],
+ ['C','VYT 21, Markston Tower, join runway 05, QNH/QFE 1015, 2 in'],
+ ['A','Join runway 05, QNH/QFE 1015, V 21'],
+ ['L','If pre-noted to Tower'],
+ ['A','Markston Tower, VYT 21, request join, information Bravo'],
+ ['C','VYT 21, Markston Tower, join, 2 in'],
+ ['A','Join, V21'],
+ ['L','At initial point'],
+ ['A','V 21, initial [for the break]'],
+ ['C','V 21, one upwind, one downwind'],
+ ['L','On the break (equivalent to a downwind call)'],
+ ['A','V 21, [on the] break [to] land'],
+ ['C','V 21, one ahead, surface wind, 320 5 knots'],
+ ['A','V 21, [on the] break [to] touch and go'],
+ ['A','V 21, [on the] break [to] low approach']]},
+{s:'aero',t:'Negative RT and ops normal',p:'10.45',d:'Operating in an area without making the RT calls that would normally be needed. The interval between ops normal calls is set in local flying orders.',r:[
+ ['A','Rotor 99, request operate for (number) minutes negative RT southside'],
+ ['C','Rotor 99, negative RT approved, for (number) minutes, remaining southside'],
+ ['C','Rotor 99, request Ops normal'],
+ ['A','Rotor 99, Ops normal'],
+ ['C','Rotor 99, operate full RT'],
+ ['A','Operating full RT, Rotor 99']]},
+{s:'aero',t:'Clearances with an occupied runway',p:'10.53',d:'Where approved, only for a preceding aircraft that flew an approach (not vehicles or crossing aircraft). The pilot makes the final decision to execute the clearance.',r:[
+ ['C','(Callsign), cleared to land [(traffic details)*]'],
+ ['A','Land, [(traffic details)], (callsign)'],
+ ['C','(Callsign), cleared touch and go, one ahead [(aircraft type**)]'],
+ ['A','Touch and go with one ahead, (callsign)'],
+ ['N','* Type may be included for clarity; local orders may say how much runway must be available. ** The aircraft ahead must have started the acceleration stage of its touch and go.']]},
+{s:'aero',t:'Formation clearances',p:'10.54',d:'Elements may be cleared to land before the preceding element reaches the runway; they are responsible for their own separation on final.',r:[
+ ['A','(Callsign) one, final gear down [(intentions)]'],
+ ['C','(Callsign) one, cleared to land'],
+ ['A','(Callsign) two, final gear down [(intentions)]'],
+ ['C','(Callsign) two, cleared to land in turn']]},
+{s:'aero',t:'Formations in trail',p:'10.46',r:[
+ ['A','(Callsign), request trails approach [(number) aircraft or elements]'],
+ ['C','(Callsign), trails approach approved']]},
+{s:'aero',t:'Runway designators and cancelled take-off',p:'10.13–10.14',d:'Military controllers may leave out the runway designator for take-off, landing, low approach and touch and go clearances where there is no risk of confusion. If a hazard arises before the take-off run, the controller tells the aircraft to hold; once the run has started, the controller gives the hazard and the captain decides whether to stop.',r:[]},
+{s:'gen',t:'UHF channels',p:'10.3',d:'UHF channels are 25 kHz apart and are passed using only the first 5 figures.',r:[
+ ['T',['Frequency','Transmitted as','Pronounced as'],['332.000','Three three two decimal zero zero','TREE TREE TOO DAY-SEE-MAL ZE-RO ZE-RO'],['332.025','Three three two decimal zero two','TREE TREE TOO DAY-SEE-MAL ZE-RO TOO'],['332.050','Three three two decimal zero five','TREE TREE TOO DAY-SEE-MAL ZE-RO FIFE'],['332.075','Three three two decimal zero seven','TREE TREE TOO DAY-SEE-MAL ZE-RO SEVEN']]]},
+{s:'gen',t:'Standard words: contact, continue with, spell',p:'10.5, Table 2',r:[
+ ['T',['Word','Meaning'],['Continue with','The aircraft is already in contact with another unit, or its details have been prenoted, but no radar handover has taken place'],['Contact','A radar handover has taken place between ATSUs'],['Spell','Spell the indicated portion phonetically']]]},
+{s:'gen',t:'Time checks and ATIS letters',p:'10.4, 10.6',d:'Military ATS units give time checks to the nearest half minute, or to the second on request. Units with ATIS may accept the ATIS letter quoted by the pilot as acknowledgement that the information has been received and understood.',r:[]}
+];
+// ---- RT phraseology (CAP 413 Chapter 10) and instructor reading list ----
+{
+const R$=id=>document.getElementById(id),esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RK=(/\/dev\//.test(location.pathname)?'holdTrainerDev':'holdTrainer')+'.v1.rt';
+const PH=/(\([^)]*\)|\[[^\]]*\]|\bxx\b)/g;
+const CS_RE=/\b(Gauntlet 25|VYT 21|UAS 21|Raider 21|Rider 21|Rotor 99|Tiger 2|Ranger 22|Mission 59C|Marston 25|G-ABCD|G-CD|C55|V ?21|U ?21)\b|\(callsign\)/gi;
+const UNIT_RE=/\b(Markston|Westbury|Wadford)\b/g;
+let S={cur:'',lists:{},cs:'',unit:''};
+try{const s=JSON.parse(localStorage.getItem(RK)||'null');if(s&&s.lists)S=Object.assign(S,s)}catch(_){}
+const newId=()=>'l'+Date.now().toString(36);
+if(!S.lists[S.cur]){const k=Object.keys(S.lists)[0];if(k)S.cur=k;else{S.cur=newId();S.lists[S.cur]={title:'',items:[]}}}
+const L=()=>S.lists[S.cur];
+const save=()=>{try{localStorage.setItem(RK,JSON.stringify(S))}catch(_){}};
+let msgT;const msg=t=>{R$('rtMsg').textContent=t;clearTimeout(msgT);msgT=setTimeout(()=>R$('rtMsg').textContent='',2500)};
+
+// ---- reference ----
+const reQ=q=>q.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|');
+function fmt(t,q){const qr=q.length?new RegExp('('+reQ(q)+')','gi'):null,mk=s=>qr?esc(s).replace(qr,'<mark>$1</mark>'):esc(s);
+  return String(t).split(PH).map((s,i)=>i%2?'<i class="v">'+mk(s)+'</i>':mk(s)).join('')}
+const cardText=c=>[c.t,c.p,c.d||'',...c.r.map(r=>r[0]==='T'||r[0]==='O'?JSON.stringify(r[1]).concat(r.slice(2).join(' ')):r[1])].join(' ').toLowerCase();
+RT.forEach((c,i)=>{c.i=i;c.txt=cardText(c)});
+function renderNav(){const n=R$('rtNav');n.innerHTML='';
+  for(const[k,name]of RT_SECS){const a=document.createElement('a');a.href='#rt-'+k;a.className='sec';a.textContent=name;n.append(a);
+    for(const c of RT.filter(c=>c.s===k)){const b=document.createElement('a');b.href='#rtc'+c.i;b.className='sub';b.textContent=c.t;n.append(b)}}
+  n.onclick=e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();if(R$('rtQ').value){R$('rtQ').value='';render()}
+    const t=document.getElementById(a.getAttribute('href').slice(1));if(t)t.scrollIntoView({behavior:'smooth',block:'start'})}}
+function render(){const q=R$('rtQ').value.trim().toLowerCase().split(/\s+/).filter(Boolean),out=R$('rtOut');let h='',n=0;
+  for(const[k,name]of RT_SECS){const cs=RT.filter(c=>c.s===k&&q.every(w=>c.txt.includes(w)));if(!cs.length)continue;
+    h+=`<h2 class="rth2" id="rt-${k}">${esc(name)}</h2>`;
+    for(const c of cs){n++;const hasPh=c.r.some(r=>r[0]==='A'||r[0]==='C');
+      h+=`<article class="rtc" id="rtc${c.i}"><h3>${fmt(c.t,q)} <span class="pr">CAP 413 ${esc(c.p)}</span>${hasPh?`<button type="button" data-all="${c.i}" title="Add every phrase in this card to the reading list">+ All</button>`:''}</h3>`;
+      if(c.d)h+=`<p class="rtd">${fmt(c.d,q)}</p>`;
+      if(c.r.length){h+='<div class="rtx">';if(hasPh)h+='<div class="hd">Aircraft</div><div class="hd">ATC</div>';
+        c.r.forEach((r,j)=>{const[k2,v]=r;
+          if(k2==='A'||k2==='C')h+=`<div class="ph${k2==='C'?' c':''}" data-c="${c.i}" data-j="${j}" title="Click to add to the reading list"><span>${fmt(v,q)}</span><button type="button" aria-label="Add to reading list">+</button></div>`;
+          else if(k2==='L')h+=`<div class="lb">${fmt(v,q)}</div>`;
+          else if(k2==='N')h+=`<div class="nt">${fmt(v,q)}</div>`;
+          else if(k2==='O')h+=`<div class="nt" style="grid-column:1/-1;color:var(--ink)"><ol>${v.map(x=>'<li>'+fmt(x,q)+'</li>').join('')}</ol></div>`;
+          else if(k2==='T')h+=`<div style="grid-column:1/-1"><table><tr>${v.map(x=>'<th>'+esc(x)+'</th>').join('')}</tr>${r.slice(2).map(row=>'<tr>'+row.map(x=>'<td>'+fmt(x,q)+'</td>').join('')+'</tr>').join('')}</table></div>`});
+        h+='</div>'}
+      h+='</article>'}}
+  out.innerHTML=h||'<p class="rtnone">No phrases match that search.</p>'}
+const subst=t=>{let s=t;const cs=S.cs.trim(),u=S.unit.trim();if(cs)s=s.replace(CS_RE,cs);if(u)s=s.replace(UNIT_RE,u);return s};
+function addRow(ci,j,flash){const r=RT[ci].r[j];L().items.push({w:r[0],t:subst(r[1])});if(flash){const el=document.querySelector(`#rtOut .ph[data-c="${ci}"][data-j="${j}"]`);if(el){el.classList.add('ok');setTimeout(()=>el.classList.remove('ok'),600)}}}
+R$('rtOut').addEventListener('click',e=>{const all=e.target.closest('[data-all]');
+  if(all){const c=RT[+all.dataset.all];if(L().items.length&&c.t)L().items.push({w:'H',t:c.t});c.r.forEach((r,j)=>{if(r[0]==='A'||r[0]==='C')addRow(c.i,j,true)});save();renderList(true);msg('Added '+c.t);return}
+  const ph=e.target.closest('.ph');if(!ph||getSelection().toString())return;addRow(+ph.dataset.c,+ph.dataset.j,true);save();renderList(true);msg('Added to the reading list')});
+let qT;R$('rtQ').addEventListener('input',()=>{clearTimeout(qT);qT=setTimeout(render,120)});
+
+// ---- reading list ----
+const WHO={A:'A/C',C:'ATC',H:'—'};
+const fit=ta=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'};
+function renderLists(){const s=R$('rtLists');s.innerHTML='';for(const[id,l]of Object.entries(S.lists)){const o=document.createElement('option');o.value=id;o.textContent=l.title||'Untitled list';s.append(o)}s.value=S.cur;R$('rtTitle').value=L().title||''}
+function renderList(toEnd){const box=R$('rtItems');box.innerHTML='';const it=L().items;
+  R$('rtJump').textContent='Reading list ('+it.length+') ↓';
+  if(!it.length){box.innerHTML='<div class="empty">No phrases yet. Click phrases in the reference to build a list for the sortie.</div>';return}
+  it.forEach((x,i)=>{const d=document.createElement('div');d.className='it'+(x.w==='C'?' c':'')+(PH.test(x.t)?' fill':'');PH.lastIndex=0;
+    if(x.w==='H')d.style.borderLeftColor='var(--line)';
+    d.innerHTML=`<button type="button" class="who" title="Switch between aircraft, ATC and heading">${WHO[x.w]||'A/C'}</button><textarea rows="1" aria-label="Line ${i+1}" spellcheck="false"></textarea><div class="ctl noprint"><button type="button" data-m="-1" aria-label="Move up">▲</button><button type="button" data-m="1" aria-label="Move down">▼</button><button type="button" data-x aria-label="Remove">✕</button></div>`;
+    const ta=d.querySelector('textarea');ta.value=x.t;if(x.w==='H')ta.style.fontWeight='700';
+    ta.oninput=()=>{x.t=ta.value;fit(ta);d.classList.toggle('fill',new RegExp(PH.source).test(x.t));save()};
+    d.querySelector('.who').onclick=()=>{x.w=x.w==='A'?'C':x.w==='C'?'H':'A';save();renderList()};
+    d.querySelector('.ctl').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+      if('x'in b.dataset)it.splice(i,1);else{const k=i+ +b.dataset.m;if(k<0||k>=it.length)return;[it[i],it[k]]=[it[k],it[i]]}save();renderList()};
+    box.append(d);requestAnimationFrame(()=>fit(ta))});
+  if(toEnd)box.scrollTop=box.scrollHeight}
+R$('rtTitle').oninput=()=>{L().title=R$('rtTitle').value;save();const o=R$('rtLists').selectedOptions[0];if(o)o.textContent=L().title||'Untitled list'};
+R$('rtLists').onchange=()=>{S.cur=R$('rtLists').value;save();renderLists();renderList()};
+R$('rtNew').onclick=()=>{S.cur=newId();S.lists[S.cur]={title:'',items:[]};save();renderLists();renderList();R$('rtTitle').focus()};
+R$('rtDel').onclick=()=>{if(!confirm('Delete the reading list "'+(L().title||'Untitled list')+'"?'))return;delete S.lists[S.cur];
+  S.cur=Object.keys(S.lists)[0]||'';if(!S.cur){S.cur=newId();S.lists[S.cur]={title:'',items:[]}}save();renderLists();renderList()};
+R$('rtClear').onclick=()=>{if(L().items.length&&!confirm('Remove every line from this list?'))return;L().items=[];save();renderList()};
+R$('rtAddA').onclick=()=>{L().items.push({w:'A',t:''});save();renderList(true);const t=R$('rtItems').querySelectorAll('textarea');t[t.length-1].focus()};
+R$('rtAddC').onclick=()=>{L().items.push({w:'C',t:''});save();renderList(true);const t=R$('rtItems').querySelectorAll('textarea');t[t.length-1].focus()};
+R$('rtCs').value=S.cs;R$('rtUnit').value=S.unit;
+R$('rtCs').oninput=()=>{S.cs=R$('rtCs').value;save()};R$('rtUnit').oninput=()=>{S.unit=R$('rtUnit').value;save()};
+R$('rtRepGo').onclick=()=>{const f=R$('rtFind').value;if(!f)return;const re=new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi');let n=0;
+  for(const x of L().items){const m=x.t.match(re);if(m){n+=m.length;x.t=x.t.replace(re,R$('rtRep').value)}}save();renderList();msg(n?`Replaced ${n}`:'Not found')};
+R$('rtFind').onkeydown=R$('rtRep').onkeydown=e=>{if(e.key==='Enter')R$('rtRepGo').click()};
+const asText=()=>{const l=L();return(l.title?l.title+'\n\n':'')+l.items.map(x=>x.w==='H'?'\n'+x.t.toUpperCase():(WHO[x.w]+':').padEnd(5)+' '+x.t).join('\n').trim()+'\n'};
+R$('rtCopy').onclick=async()=>{try{await navigator.clipboard.writeText(asText());msg('Copied as text')}catch(_){msg('Copy failed: select and copy by hand')}};
+R$('rtPrint').onclick=()=>{const l=L(),t0=document.title;document.title=l.title||'RT reading list';
+  R$('rtPrintOut').innerHTML=(l.title?'<h1>'+esc(l.title)+'</h1>':'')+l.items.map(x=>x.w==='H'?'<h2>'+esc(x.t)+'</h2>':`<div class="pl${x.w==='C'?' c':''}"><b>${WHO[x.w]}</b><span>${esc(x.t)}</span></div>`).join('')+'<p class="src">Phraseology from CAA CAP 413 Ed 24, Chapter 10. Training use only.</p>';
+  document.body.classList.add('printrt');window.print();setTimeout(()=>{document.body.classList.remove('printrt');document.title=t0},500)};
+R$('rtJump').onclick=()=>document.querySelector('#tabRt .rtpl').scrollIntoView({behavior:'smooth'});
+renderNav();render();renderLists();renderList();
+R$('tR').addEventListener('click',()=>requestAnimationFrame(()=>R$('rtItems').querySelectorAll('textarea').forEach(fit)));
 }
 </script>
 <style>.sect text.on{fill:var(--mag);font-weight:700}</style>
