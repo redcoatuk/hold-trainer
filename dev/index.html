@@ -243,6 +243,9 @@ details li{margin-bottom:4px}
 <div id="tabCb" role="tabpanel" hidden>
 <style>
 #tabCb [hidden]{display:none!important}
+.cbtop{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.cbtop .cbnav{margin:0}
+.fsz{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:2px}.fsz button{border:0;min-height:36px;font-weight:700;padding:0 10px}.fsz span{font:13px 'B612 Mono',monospace;min-width:4em;text-align:center}
+.ev .nb,.ev textarea,.evh input,.lgrow,#lgIn,.dbn{font-size:var(--cbfs,12pt)!important}
 .cbnav{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:0 0 12px;background:var(--card);width:max-content;max-width:100%}
 .cbnav button{border:0;border-radius:0;min-height:40px;font-weight:700;padding:0 16px}
 .cbnav button[aria-selected=true]{background:var(--mag);color:#fff}
@@ -344,7 +347,12 @@ details.cp .q{color:var(--hold)}
 .evh label+label{border-left:1px solid #333}
 .hl{background:#fff200;padding:0 3px;white-space:nowrap}
 .evh input{border:0;flex:1;min-width:0;font:15px Arial,sans-serif;background:transparent;color:#111;padding:4px 2px}
-.ev textarea{width:100%;min-height:200px;margin-top:8px;border:1px solid #ddd;border-radius:6px;font:15px/1.45 Arial,sans-serif;padding:8px;resize:vertical;background:#fcfcfc;color:#111}
+.ev .nb{white-space:pre-wrap;overflow-wrap:anywhere;outline-offset:1px}
+.ev .nb:empty::before{content:attr(data-ph);color:#999}
+mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b{background:#b8d8ff;color:#111}
+.hlb{font-weight:700}.hlb.r{background:#ffb3b3;color:#111}.hlb.g{background:#b6efc4;color:#111}.hlb.b{background:#b8d8ff;color:#111}
+.lgrow.sf{box-shadow:inset 4px 0 #e53935}.lgrow.gd{box-shadow:inset 4px 0 #43a047}.lgrow.key{box-shadow:inset 4px 0 #1e88e5}
+.ev textarea,.ev .nb{width:100%;min-height:200px;margin-top:8px;border:1px solid #ddd;border-radius:6px;font:15px/1.45 Arial,sans-serif;padding:8px;resize:vertical;background:#fcfcfc;color:#111}
 .evtools{display:flex;justify-content:flex-end;margin-top:4px}
 .evtools button{min-height:32px;font-size:13px;padding:0 10px}
 .cbsaved{font-size:13px;color:var(--mute)}
@@ -354,6 +362,7 @@ details.cp .q{color:var(--hold)}
   body.printcb header,body.printcb .tabs,body.printcb #upd,body.printcb .cbbar,body.printcb .evtools,body.printcb [role=tabpanel]:not(#tabCb):not(.cbsub){display:none!important}
   body.printcb .wrap{padding:0;max-width:none}
   body.printcb .sheet{border:0;padding:0}
+  body.printcb .ev .nb{border:0;background:transparent;min-height:62mm}
   body.printcb .ev textarea{border:0;background:transparent;resize:none;overflow:hidden;min-height:62mm}
   body.printcb .devbar{display:none!important}
   body.printcb .sheet,body.printcb .sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -362,7 +371,7 @@ details.cp .q{color:var(--hold)}
   body.printcb .ev{break-inside:avoid}
 }
 </style>
-<nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtLog" aria-selected="true" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtSheet" aria-selected="false" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav>
+<div class="cbtop"><nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtLog" aria-selected="true" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtSheet" aria-selected="false" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav><span class="fsz" role="group" aria-label="Notes text size"><button type="button" id="fsDn" aria-label="Smaller text">A−</button><span id="fsV" aria-live="polite">12 pt</span><button type="button" id="fsUp" aria-label="Larger text">A+</button></span></div>
 <section id="cbvLog" class="cbsub" role="tabpanel" aria-labelledby="cbtLog">
   <div class="lgtop">
     <div class="lgf"><label>Sortie <input class="f" data-cf="sortie" aria-label="Sortie"></label><label>CPG <input class="f" data-cf="cpg" aria-label="CPG name"></label><label>Pilot <input class="f" data-cf="pilot" aria-label="Pilot name"></label></div>
@@ -385,6 +394,7 @@ details.cp .q{color:var(--hold)}
         <tr><td>saw fpm …</td><td>Competency codes, one or more</td></tr>
         <tr><td>+ / -</td><td>Went well / to improve</td></tr>
         <tr><td>*</td><td>Key point for the debrief (start or end)</td></tr>
+        <tr><td>#safety</td><td>Safety point (red)</td></tr>
         <tr><td>!</td><td>Malfunction or event (starts a new section)</td></tr>
         <tr><td>#thr #err #uas</td><td>TEM: threat, error, undesired aircraft state (anywhere)</td></tr>
         <tr><td>#slip #lapse #rbm #kbm #viol #perc</td><td>Error cause: slip, lapse, rule-based or knowledge-based mistake, violation, perception (anywhere)</td></tr>
@@ -403,6 +413,7 @@ details.cp .q{color:var(--hold)}
 <section id="cbvSheet" class="cbsub" role="tabpanel" aria-labelledby="cbtSheet" hidden>
 <div class="cbbar">
   <button id="cbAdd" type="button">+ Add event row</button>
+  <span class="hlbar" role="group" aria-label="Highlight selected text"><button type="button" class="hlb r" data-c="r" title="Select text, then click (Alt+1)">Safety</button> <button type="button" class="hlb g" data-c="g" title="Select text, then click (Alt+2)">Good job</button> <button type="button" class="hlb b" data-c="b" title="Select text, then click (Alt+3)">Debrief</button> <button type="button" class="hlb" data-c="" title="Remove colour from selected text (Alt+0)">Clear colour</button></span>
   <button id="cbPrint" type="button">Print / save PDF</button>
   <button id="cbCopy" type="button">Copy as text</button>
   <button id="cbNew" type="button">New sheet</button>
@@ -439,7 +450,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.2';
+const APP_V='2026-12-15.3';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -877,6 +888,22 @@ const setTab=t=>{if(t===true)t='wx';if(t===false)t='hold';if(!TABS[t])t='hold';
   document.querySelector('header h1').textContent=TABS[t][2];document.querySelector('header p').style.visibility=t==='hold'?'visible':'hidden';
   try{localStorage.setItem(KEY+'.tab',t)}catch(_){};if(t==='hold'&&P)draw(+$('scrub').value);if(t==='freq')loadFreqs()};
 // ---- CBTA notes sheet ----
+// Notes boxes hold text plus colour highlights: mark.r safety, mark.g good job, mark.b debrief
+const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const HLN={r:'SAFETY',g:'GOOD',b:'DEBRIEF'};
+function nbClean(node,out){for(const c of node.childNodes){if(c.nodeType===3)out.push(escH(c.data));else if(c.nodeName==='BR')out.push('\n');
+  else if(c.nodeName==='MARK'&&HLN[c.className]){const a=[];nbClean(c,a);if(a.join(''))out.push(`<mark class="${c.className}">${a.join('')}</mark>`)}
+  else{if(c.nodeName==='DIV'&&out.length&&!out[out.length-1].endsWith('\n'))out.push('\n');nbClean(c,out)}}return out}
+function nbIn(v){if(!v)return'';if(!/<mark|&lt;|&amp;|&gt;/.test(v))return escH(v);const t=document.createElement('template');t.innerHTML=v;return nbClean(t.content,[]).join('')}
+const nbOut=box=>nbClean(box,[]).join('');
+function nbText(v){const t=document.createElement('template');t.innerHTML=nbIn(v);let o='';for(const c of t.content.childNodes)o+=c.nodeType===3?c.data:`[${HLN[c.className]}: ${c.textContent}]`;return o}
+function nbHilite(cls){const sel=getSelection();if(!sel.rangeCount)return;const r=sel.getRangeAt(0),box=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer.closest('.nb'):r.commonAncestorContainer.parentElement.closest('.nb');
+  if(!box){$('cbSaved').textContent='Select some text in a notes box first';return}
+  const frag=r.extractContents();for(const m of frag.querySelectorAll('mark'))m.replaceWith(...m.childNodes);
+  if(r.startContainer.nodeType===3||r.startContainer.nodeType===1){const pm=(r.startContainer.nodeType===3?r.startContainer.parentElement:r.startContainer).closest('mark');
+    if(pm&&box.contains(pm)){const after=document.createRange();after.setStart(r.startContainer,r.startOffset);after.setEndAfter(pm);const tail=after.extractContents();r.setStartAfter(pm);r.collapse(true);if(tail.textContent)r.insertNode(tail);r.setStartAfter(pm);r.collapse(true)}}
+  let node=frag;if(cls&&frag.textContent){node=document.createElement('mark');node.className=cls;node.append(frag)}
+  r.insertNode(node);sel.removeAllRanges();box.innerHTML=nbIn(nbOut(box));box.dispatchEvent(new Event('input'))}
 const CBK=KEY+'.cbta';
 let CB=null;
 function cbBlank(){return{f:{},ev:[{},{}],t:null}}
@@ -890,7 +917,7 @@ function cbRender(){
     const side=(who,withMet)=>{const d=el('div'),h=el('div','evh'),mk=who==='CPG'?'met':'pmet';
       const l1=el('label');l1.append(el('span','hl','Malfunction/Event '+who));const t1=el('input');t1.value=e[who+'t']||'';t1.oninput=()=>{e[who+'t']=t1.value;cbSave()};t1.setAttribute('aria-label','Malfunction or event '+who);l1.append(t1);h.append(l1);
       if(withMet){const l2=el('label');l2.append(el('span','hl','MET'));const t2=el('input');t2.value=e[mk]||'';t2.oninput=()=>{e[mk]=t2.value;cbSave()};t2.setAttribute('aria-label',who+' MET');l2.append(t2);h.append(l2)}
-      const ta=el('textarea');ta.value=e[who+'n']||'';ta.placeholder='Notes for the debrief…';ta.oninput=()=>{e[who+'n']=ta.value;cbSave()};ta.setAttribute('aria-label',who+' notes');
+      const ta=el('div','nb');try{ta.contentEditable='plaintext-only'}catch(_){ta.contentEditable='true'}if(ta.contentEditable!=='plaintext-only')ta.contentEditable='true';ta.setAttribute('role','textbox');ta.setAttribute('aria-multiline','true');ta.dataset.ph='Notes for the debrief…';ta.innerHTML=nbIn(e[who+'n']);ta.oninput=()=>{e[who+'n']=nbOut(ta);cbSave()};ta.onpaste=ev=>{ev.preventDefault();document.execCommand('insertText',false,(ev.clipboardData||window.clipboardData).getData('text/plain'))};ta.setAttribute('aria-label',who+' notes');
       d.append(h,ta);return d};
     row.append(side('CPG',true),side('PLT',true));
     if(CB.ev.length>1){const tools=el('div','evtools');tools.style.gridColumn='1/-1';const rm=el('button',null,'Remove this row');rm.type='button';
@@ -901,12 +928,14 @@ function cbText(){const f=CB.f,L=[];L.push('MALFUNCTIONS / PROCEDURAL INSTRUMENT
   L.push(`Date: ${f.date||''}   Sortie/LCT: ${f.sortieA||''} / ${f.sortieB||''}   Sortie: ${f.sortie||''}`);
   L.push(`On motion: ${f.onA||''} / ${f.onB||''}   Entry IMC: ${f.entryImc||''}   CPG: ${f.cpg||''}${f.acCpg?' (A/C)':''}`);
   L.push(`Off motion: ${f.offA||''} / ${f.offB||''}   Exit IMC: ${f.exitImc||''}   Pilot: ${f.pilot||''}${f.acPlt?' (A/C)':''}`);
-  CB.ev.forEach((e,i)=>{L.push('',`EVENT ${i+1}`,`CPG: ${e.CPGt||''}   MET: ${e.met||''}`);if(e.CPGn)L.push(e.CPGn);L.push(`PLT: ${e.PLTt||''}   MET: ${e.pmet||''}`);if(e.PLTn)L.push(e.PLTn)});
+  CB.ev.forEach((e,i)=>{L.push('',`EVENT ${i+1}`,`CPG: ${e.CPGt||''}   MET: ${e.met||''}`);if(e.CPGn)L.push(nbText(e.CPGn));L.push(`PLT: ${e.PLTt||''}   MET: ${e.pmet||''}`);if(e.PLTn)L.push(nbText(e.PLTn))});
   return L.join('\n')}
 cbLoad();cbRender();
 $('cbAdd').onclick=()=>{CB.ev.push({});cbSave();cbRender()};
 $('cbPrint').onclick=()=>{document.body.classList.add('printcb');window.print();setTimeout(()=>document.body.classList.remove('printcb'),500)};
 $('cbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(cbText());$('cbSaved').textContent='Copied to clipboard'}catch(_){$('cbSaved').textContent='Copy failed on this browser'}};
+for(const b of document.querySelectorAll('.hlbar button')){b.onmousedown=e=>e.preventDefault();b.onclick=()=>nbHilite(b.dataset.c)}
+document.addEventListener('keydown',e=>{if(!e.altKey||e.ctrlKey||e.metaKey)return;const m={'1':'r','2':'g','3':'b','0':''}[e.key];if(m===undefined)return;const s=getSelection();if(!s.rangeCount||s.isCollapsed)return;const n=s.anchorNode&&(s.anchorNode.nodeType===1?s.anchorNode:s.anchorNode.parentElement);if(!n||!n.closest('.nb'))return;e.preventDefault();nbHilite(m)});
 $('cbNew').onclick=()=>{const b=$('cbNew');if(b.dataset.sure){CB=cbBlank();cbSave();cbRender();b.textContent='New sheet';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Clear all? Tap again';setTimeout(()=>{b.textContent='New sheet';delete b.dataset.sure},3000)}};
 // ---- CBTA live notes, debrief and reference ----
 // Observable behaviours paraphrased from ICAO Doc 9868 (PANS-TRG) pilot competency framework
@@ -936,13 +965,13 @@ function lgSave(){try{localStorage.setItem(LGK,JSON.stringify(LG));$('lgSaved').
 const metNow=()=>{const c=LG.clk;return c.acc+(c.st?(Date.now()-c.st)/1000:0)};
 const clkUsed=()=>LG.clk.st!=null||LG.clk.acc>0;
 const fmtMet=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):String(m).padStart(2,'0'))+':'+String(x).padStart(2,'0')};
-const stamp=n=>n.met!=null?fmtMet(n.met):new Date(n.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+const stamp=n=>n.met!=null?fmtMet(n.met):new Date(n.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false});
 function parseNote(raw){
-  const r={who:'',comp:[],pol:'',tem:'',cause:'',key:false,ev:false,txt:''};let s=raw.trim(),wset=false;
+  const r={who:'',comp:[],pol:'',tem:'',cause:'',key:false,ev:false,sf:false,txt:''};let s=raw.trim(),wset=false;
   if(s.startsWith('!')){r.ev=true;s=s.slice(1).trim()}
   const toks=s?s.split(/\s+/):[];let i=0;
   const tag=t=>{const T=t.toUpperCase();if(CMAP[T]){if(!r.comp.includes(T))r.comp.push(T);return true}
-    if(t[0]==='#'){const k=t.slice(1).toLowerCase();if(CMAP[k.toUpperCase()])return tag(k);if(TEMT[k]){r.tem=k;return true}if(CAUSE[k]){r.cause=k;return true}}return false};
+    if(t[0]==='#'){const k=t.slice(1).toLowerCase();if(k==='safety'||k==='safe'||k==='s'){r.sf=true;return true}if(CMAP[k.toUpperCase()])return tag(k);if(TEMT[k]){r.tem=k;return true}if(CAUSE[k]){r.cause=k;return true}}return false};
   for(;i<toks.length;i++){const t=toks[i],lo=t.toLowerCase();
     if(!wset&&lo in WHOK){r.who=WHOK[lo];wset=true;continue}
     if(t==='+'){r.pol='+';continue}if(t==='-'||t==='−'){r.pol='-';continue}if(t==='*'){r.key=true;continue}
@@ -951,6 +980,7 @@ function parseNote(raw){
   const out=[];for(const w of toks.slice(i)){if(/^#\w+$/.test(w)&&tag(w))continue;if(w==='*'){r.key=true;continue}out.push(w)}
   r.txt=out.join(' ');return r}
 function chipsFor(n,box){
+  if(n.sf)box.append(Object.assign(el('span','chip',''),{textContent:'SAFETY',style:'background:#ffb3b3;color:#111;border-color:#e53935'}));
   if(n.who)box.append(el('span','who '+n.who,WHON[n.who]));
   if(n.pol)box.append(el('span','pol '+(n.pol==='+'?'p':'m'),n.pol==='+'?'+':'−'));
   for(const c of n.comp)box.append(Object.assign(el('span','chip',c),{title:CMAP[c][1]}));
@@ -959,14 +989,14 @@ function lgPreview(){const v=$('lgIn').value,b=$('lgPrev');b.innerHTML='';
   if(lgEdit!=null)b.append(el('b',null,'Editing a note: Enter to save, Esc to cancel. '));
   if(!v.trim()){if(lgEdit==null)b.append(el('span',null,clkUsed()?'':'Tip: start the clock at on-motion (F8) so notes are stamped with sortie time.'));lgQSync({});return}
   const p=parseNote(v);if(p.ev)b.append(el('span','chip t','EVENT'));if(p.key)b.append(el('span','chip t','★ key point'));chipsFor(p,b);b.append(el('span',null,p.txt?'→ '+p.txt:''));lgQSync(p)}
-function lgRow(n){const r=el('div','lgrow'+(n.ev?' lgev':'')+(n.key?' key':'')+(lgEdit===n.id?' edit':''));
+function lgRow(n){const r=el('div','lgrow'+(n.ev?' lgev':'')+(n.key?' key':'')+(n.sf?' sf':'')+(n.pol==='+'?' gd':'')+(lgEdit===n.id?' edit':''));
   r.append(el('span','met',stamp(n)));const cb=el('span');cb.style.display='contents';chipsFor(n,cb);r.append(cb);
   const t=el('span','txt',(n.ev?'⚠ ':'')+n.txt);t.title='Click to edit';t.onclick=()=>lgStartEdit(n.id);r.append(t);
   const st=el('button','star',n.key?'★':'☆');st.type='button';st.setAttribute('aria-pressed',!!n.key);st.setAttribute('aria-label','Key point');st.title='Key point for the debrief';
   st.onclick=()=>{n.key=!n.key;n.raw=lgRaw(n);lgSave();lgRenderList()};r.append(st);
   const d=el('button',null,'×');d.type='button';d.setAttribute('aria-label','Delete note');d.title='Delete';
   d.onclick=()=>{if(d.dataset.sure){LG.n=LG.n.filter(x=>x!==n);lgSave();lgRenderList()}else{d.dataset.sure=1;d.textContent='Delete?';d.style.color='var(--warn)';setTimeout(()=>{if(d.isConnected){d.textContent='×';delete d.dataset.sure;d.style.color=''}},3000)}};r.append(d);return r}
-function lgRaw(n){const a=[];if(n.ev)a.push('!');if(n.who)a.push(n.who==='C'?'c':'p');a.push(...n.comp.map(c=>c.toLowerCase()));if(n.pol)a.push(n.pol);if(n.key)a.push('*');a.push(n.txt);if(n.tem)a.push('#'+n.tem);if(n.cause)a.push('#'+n.cause);return a.join(' ')}
+function lgRaw(n){const a=[];if(n.ev)a.push('!');if(n.who)a.push(n.who==='C'?'c':'p');a.push(...n.comp.map(c=>c.toLowerCase()));if(n.pol)a.push(n.pol);if(n.key)a.push('*');a.push(n.txt);if(n.tem)a.push('#'+n.tem);if(n.cause)a.push('#'+n.cause);if(n.sf)a.push('#safety');return a.join(' ')}
 function lgRenderList(scroll){const box=$('lgList'),atEnd=box.scrollHeight-box.scrollTop-box.clientHeight<40;box.innerHTML='';
   if(!LG.n.length){const e=el('div','lgempty');e.innerHTML='No notes yet. Type in the box below and press <kbd>Enter</kbd>. Start a line with <b>!</b> to mark a malfunction or event; the notes after it belong to that event.';box.append(e)}
   for(const n of LG.n)box.append(lgRow(n));if(scroll||atEnd)box.scrollTop=box.scrollHeight}
@@ -977,11 +1007,11 @@ function lgSubmit(){const raw=$('lgIn').value;if(!raw.trim()){if(lgEdit!=null)lg
   else LG.n.push({id:LG.seq++,t:new Date().toISOString(),met:clkUsed()?Math.floor(metNow()):null,raw,...p});
   lgSave();$('lgIn').value='';lgPreview();lgRenderList(true)}
 // quick-tag buttons toggle a token at the start of the note
-const QT=[['c','CPG'],['p','PLT'],null,['+','+'],['-','−'],['*','★'],['!','Event'],null,...COMPS.map(c=>[c[0].toLowerCase(),c[0]])];
+const QT=[['c','CPG'],['p','PLT'],null,['+','+'],['-','−'],['*','★'],['s','Safety'],['!','Event'],null,...COMPS.map(c=>[c[0].toLowerCase(),c[0]])];
 function lgQSync(p){for(const b of document.querySelectorAll('#lgQ button')){const k=b.dataset.k;let on=false;
-  if(k==='c')on=p.who==='C';else if(k==='p')on=p.who==='P';else if(k==='+'||k==='-')on=p.pol===k;else if(k==='*')on=!!p.key;else if(k==='!')on=!!p.ev;else on=!!(p.comp&&p.comp.includes(k.toUpperCase()));b.setAttribute('aria-pressed',on)}}
+  if(k==='c')on=p.who==='C';else if(k==='p')on=p.who==='P';else if(k==='+'||k==='-')on=p.pol===k;else if(k==='*')on=!!p.key;else if(k==='!')on=!!p.ev;else if(k==='s')on=!!p.sf;else on=!!(p.comp&&p.comp.includes(k.toUpperCase()));b.setAttribute('aria-pressed',on)}}
 function lgQToggle(k){const inp=$('lgIn');let p=parseNote(inp.value);
-  if(k==='c')p.who=p.who==='C'?'':'C';else if(k==='p')p.who=p.who==='P'?'':'P';else if(k==='+'||k==='-')p.pol=p.pol===k?'':k;else if(k==='*')p.key=!p.key;else if(k==='!')p.ev=!p.ev;
+  if(k==='c')p.who=p.who==='C'?'':'C';else if(k==='p')p.who=p.who==='P'?'':'P';else if(k==='+'||k==='-')p.pol=p.pol===k?'':k;else if(k==='*')p.key=!p.key;else if(k==='!')p.ev=!p.ev;else if(k==='s')p.sf=!p.sf;
   else{const C=k.toUpperCase();p.comp=p.comp.includes(C)?p.comp.filter(x=>x!==C):[...p.comp,C]}
   inp.value=lgRaw(p)+(p.txt?'':' ');inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);lgPreview()}
 // clock
@@ -1019,6 +1049,7 @@ function dbRender(){const out=$('dbOut');out.innerHTML='';for(const b of documen
     if(top.length)card.append(el('p','mute','Most "to improve" notes: '+top.map(x=>x[0]+' ('+x[1]+')').join(', ')+'. Look for the root cause before picking your key points.'));out.append(card)}
   // running order
   const ro=el('div','dbc');ro.append(el('h3',null,'Running order'));
+  const sfn=notes.filter(n=>n.sf);if(sfn.length){ro.append(el('h4',null,'Safety points (cover first)'));sfn.forEach(n=>{const d=nLine(n,ro);d.style.boxShadow='inset 4px 0 #e53935';d.style.paddingLeft='8px'})}
   ro.append(el('h4',null,'1. Open'));const q1=el('ul','dbq');for(const q of['What went well?','Talk me through the sortie from your point of view.','How would you grade that against the standard?'])q1.append(el('li',null,q));ro.append(q1);
   const good=notes.filter(n=>n.pol==='+');if(good.length){ro.append(el('p','mute','Went well:'));good.forEach(n=>nLine(n,ro))}
   ro.append(el('h4',null,'2. Key points'));const keys=notes.filter(n=>n.key);
@@ -1035,16 +1066,17 @@ function dbRender(){const out=$('dbOut');out.innerHTML='';for(const b of documen
 function dbText(){const f=CB.f,notes=LG.n.filter(n=>!n.ev),L=[`DEBRIEF  ${f.date||''}  ${f.sortie||''}`.trim(),`CPG: ${f.cpg||''}   Pilot: ${f.pilot||''}`];
   const cnt=dbCounts(),rows=COMPS.filter(c=>Object.values(cnt[c[0]]).some(a=>a[0]+a[1]+a[2]));
   if(rows.length){L.push('','COMPETENCIES OBSERVED (+ went well, - to improve)');for(const c of rows){L.push(`  ${c[0]}  `+['C','P',''].map(w=>{const a=cnt[c[0]][w];return `${WHON[w]} ${a[0]}+ ${a[1]}-`+(a[2]?` ${a[2]}`:'')}).join('   '))}}
+  const sfn=notes.filter(n=>n.sf);if(sfn.length){L.push('','SAFETY POINTS');sfn.forEach(n=>L.push(nText(n)))}
   const good=notes.filter(n=>n.pol==='+');if(good.length){L.push('','WENT WELL');good.forEach(n=>L.push(nText(n)))}
   const keys=notes.filter(n=>n.key);if(keys.length){L.push('','KEY POINTS');keys.forEach((n,i)=>{L.push(`${i+1}.${nText(n).slice(1)}`);nQs(n).forEach(q=>L.push('     ? '+q))})}
   L.push('',`ALL NOTES ${({ev:'BY EVENT',comp:'BY COMPETENCY',crew:'BY CREW'}[DBG])}`);for(const g of dbGroups()){L.push('',g.t);g.n.forEach(n=>L.push(nText(n)))}return L.join('\n')}
 function dbFill(){const evs=[];let cur=null;
-  for(const n of LG.n){if(n.ev){cur={n,C:[],P:[]};evs.push(cur);continue}if(!cur)continue;const line=`${stamp(n)} ${n.pol==='+'?'+ ':n.pol==='-'?'- ':''}${n.comp.length?'['+n.comp.join(' ')+'] ':''}${n.txt}`;if(n.who!=='P')cur.C.push(line);if(n.who!=='C')cur.P.push(line)}
+  for(const n of LG.n){if(n.ev){cur={n,C:[],P:[]};evs.push(cur);continue}if(!cur)continue;const t0=escH(`${stamp(n)} ${n.pol==='+'?'+ ':n.pol==='-'?'- ':''}${n.comp.length?'['+n.comp.join(' ')+'] ':''}${n.txt}`),hc=n.sf?'r':n.key?'b':n.pol==='+'?'g':'',line=hc?`<mark class="${hc}">${t0}</mark>`:t0;if(n.who!=='P')cur.C.push(line);if(n.who!=='C')cur.P.push(line)}
   if(!evs.length){$('dbMsg').textContent='No events in the log yet. Start a note with ! to mark a malfunction or event.';return}
   const b=$('dbFill'),has=CB.ev.some(e=>Object.values(e).some(v=>v));
   if(has&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Replace sheet rows? Tap again';setTimeout(()=>{b.textContent='Fill written sheet';delete b.dataset.sure},3000);return}
   b.textContent='Fill written sheet';delete b.dataset.sure;
-  CB.ev=evs.map(e=>({CPGt:e.n.who!=='P'?e.n.txt:'',PLTt:e.n.who!=='C'?e.n.txt:'',met:stamp(e.n),pmet:stamp(e.n),CPGn:e.C.join('\n'),PLTn:e.P.join('\n')}));cbSave();cbRender();cbSub('sheet')}
+  CB.ev=evs.map(e=>({_:0,CPGt:e.n.who!=='P'?e.n.txt:'',PLTt:e.n.who!=='C'?e.n.txt:'',met:stamp(e.n),pmet:stamp(e.n),CPGn:e.C.join('\n'),PLTn:e.P.join('\n')}));cbSave();cbRender();cbSub('sheet')}
 // ---- reference ----
 function refRender(){const o=$('refOut');if(o.childElementCount)return;
   const cp=el('div','dbc wide');cp.append(el('h3',null,'The 9 competencies and observable behaviours'));cp.append(el('p','mute','Grade what you saw. Look for the root cause: a height bust shows as FPM, but the cause may be WLM or SAW. Observable behaviours paraphrased from ICAO Doc 9868 (PANS-TRG).'));
@@ -1091,6 +1123,10 @@ document.addEventListener('keydown',e=>{if($('tabCb').hidden)return;
 setInterval(()=>{if(!$('tabCb').hidden&&cbCur==='log')lgClockUI()},500);
 lgClockUI();lgPreview();
 try{cbSub(localStorage.getItem(KEY+'.cbsub')||'log')}catch(_){cbSub('log')}
+// notes text size, datum 12 pt
+let FS=12;try{FS=+localStorage.getItem(KEY+'.cbfs')||12}catch(_){}
+const fsSet=v=>{FS=Math.max(8,Math.min(24,v));$('tabCb').style.setProperty('--cbfs',FS+'pt');$('fsV').textContent=FS+' pt';try{localStorage.setItem(KEY+'.cbfs',FS)}catch(_){}};
+$('fsDn').onclick=()=>fsSet(FS-1);$('fsUp').onclick=()=>fsSet(FS+1);$('fsV').ondblclick=()=>fsSet(12);$('fsV').title='Double-click to reset to 12 pt';fsSet(FS);
 $('tH').onclick=()=>setTab('hold');$('tW').onclick=()=>setTab('wx');$('tF').onclick=()=>setTab('freq');$('tC').onclick=()=>setTab('cbta');
 try{setTab(localStorage.getItem(KEY+'.tab')||'hold')}catch(_){}
 // ---- Frequencies ----
