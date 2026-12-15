@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hold DEV">
+<title>DEV · Hold entry trainer</title>
+<meta name="claude:search" content="A hold entry trainer for instrument flying students. Enter aircraft heading, airspeed, the hold's inbound track and the wind, and it shows the entry type (direct, offset or parallel), outbound heading with triple drift, outbound track with double drift and wind-adjusted outbound time. A chart-style diagram draws the hold, entry sectors and an animated simulated flight path.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clear, instructional, calm like a briefing card
+   IDEA: an instrument approach plate — paper, black ink, magenta for the track to fly
+   PICTURE: the hold drawn as on a chart, with sectors and the simulated path animating
+   COLOUR and TYPE: chart paper white, ink black, aviation magenta accent, cyan for holding; B612 (Airbus cockpit face)
+   LAYOUT: inputs then the plate and answers; two columns above 900px */
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ee,#0d1117);--card:light-dark(#ffffff,#161b22);--ink:light-dark(#141414,#e8eaed);--mute:light-dark(#5d6168,#9aa3ad);--line:light-dark(#d9d7cf,#2a313a);--mag:light-dark(#b5179e,#ff5fd7);--hold:light-dark(#0b7fa8,#3cc8f0);--app:light-dark(#141414,#e8eaed);--warn:light-dark(#a44a00,#ffb15c);--dly:light-dark(#ef7d00,#ffa630)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "B612",system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.mono{font-family:"B612 Mono",ui-monospace,monospace}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(4vw,14px) 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+button{font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="devbar" style="background:#d32f2f;color:#fff;text-align:center;font:700 13px B612,sans-serif;padding:4px">DEVELOPMENT VERSION · not the live app</div>
+<div class="wrap">
+<style>
+header{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:clamp(26px,5vw,36px);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}.right{grid-row:span 2}}
+.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.inputs label{display:block;font-size:13px;color:var(--mute)}
+.inputs input{width:100%;font:700 20px "B612 Mono",monospace;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.seg{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.acts button{flex:1}
+#err{grid-column:1/-1;color:var(--warn);font-size:14px;margin:0}
+</style>
+<header>
+  <div><h1>Hold entry trainer</h1><p>4-minute hold · rate one turns · 1-minute outbound</p></div>
+  <div class="tools">
+    <div class="pconv" role="group" aria-label="Pressure converter">
+      <input id="hpa" type="number" inputmode="numeric" value="1013" aria-label="Hectopascals"><span>hPa =</span>
+      <input id="inhg" type="number" inputmode="decimal" step="0.01" value="29.92" aria-label="Inches of mercury"><span>inHg</span>
+    </div>
+    <button id="refresh" aria-label="Refresh the app">↻ Refresh</button>
+  </div>
+</header>
+<style>
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pconv{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:0 8px;min-height:44px;background:var(--card);font-size:13px;color:var(--mute)}
+.pconv input{width:4.2em;font:700 16px "B612 Mono",monospace;border:0;background:var(--bg);color:var(--ink);border-radius:6px;padding:6px 4px;text-align:center;-moz-appearance:textfield}
+.pconv input#inhg{width:4.6em}
+.pconv input::-webkit-outer-spin-button,.pconv input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+</style>
+<style>
+#upd{display:none;width:100%;margin:0 0 14px;background:var(--mag);color:#fff;border:0;font-weight:700}
+#upd.show{display:block}
+</style>
+<button id="upd">A new version is available. Tap to update.</button>
+<style>
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;background:var(--card)}
+.tabs button{border:0;border-radius:0;font-weight:700;min-height:48px;line-height:1.2;padding:6px 8px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--card)}
+#tabWx,#tabFq{max-width:720px;margin:0 auto}
+.wxh{margin:0 0 6px;font-size:20px}
+</style>
+<nav class="tabs" role="tablist" aria-label="Sections"><button role="tab" id="tH" aria-selected="true" aria-controls="tabHold">Hold entry trainer</button><button role="tab" id="tW" aria-selected="false" aria-controls="tabWx">LCT weather</button><button role="tab" id="tF" aria-selected="false" aria-controls="tabFq">Frequencies</button><button role="tab" id="tC" aria-selected="false" aria-controls="tabCb">CBTA</button></nav>
+<div id="tabHold" role="tabpanel">
+<div class="grid">
+<section class="card" aria-label="Inputs">
+  <div class="inputs">
+    <label>Aircraft heading (°)<input id="hdg" type="number" inputmode="numeric" min="0" max="360" value="270"></label>
+    <label>Airspeed (kt TAS)<input id="tas" type="number" inputmode="numeric" min="40" max="250" value="100"></label>
+    <label>Hold inbound track (°)<input id="inb" type="number" inputmode="numeric" min="0" max="360" value="360"></label>
+    <div></div>
+    <label>Wind direction (°)<input id="wd" type="number" inputmode="numeric" min="0" max="360" value="060"></label>
+    <label>Wind speed (kt)<input id="ws" type="number" inputmode="numeric" min="0" max="100" value="20"></label>
+    <div class="seg" role="group" aria-label="Turn direction"><button id="rh" aria-pressed="true">Right-hand hold</button><button id="lh" aria-pressed="false">Left-hand hold</button></div>
+    <div class="acts"><button id="rand">New random scenario</button><button id="quiz" aria-pressed="false">Hide answers</button></div>
+    <p id="err" role="alert"></p>
+  </div>
+</section>
+
+
+
+<style>
+.right{display:flex;flex-direction:column;gap:14px}
+.entry{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.badge{font-weight:700;font-size:clamp(24px,5vw,32px);line-height:1.05;color:var(--mag)}
+.entry p{margin:0;color:var(--ink);font-size:15px;flex:1 1 260px}
+.note{color:var(--warn);font-size:14px;margin:8px 0 0}
+.view{margin-bottom:10px}
+.fig{position:relative;aspect-ratio:1/1;max-height:72vh;width:100%;margin-inline:auto}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.ctrl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.ctrl input[type=range]{flex:1 1 140px;accent-color:var(--mag);min-height:44px}
+#phase{font-size:14px;color:var(--mute);margin:6px 0 0;min-height:1.5em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:22px;height:0;border-top:3px solid;vertical-align:middle;margin-right:6px}
+.hidden .ans{filter:blur(9px);user-select:none}
+.reveal{display:none}
+.hidden .reveal{display:block;position:absolute;inset:0;z-index:2;background:transparent;border:0;font-weight:700;color:var(--mag)}
+.cover{position:relative}
+</style>
+<div class="right">
+<section class="card cover" aria-label="Entry">
+  <button class="reveal" data-r>Tap to reveal the answer</button>
+  <div class="ans">
+    <div class="entry"><div class="badge" id="entry">—</div><p id="entryTxt"></p></div>
+    <p class="note" id="near"></p>
+  </div>
+</section>
+<section class="card cover" aria-label="Hold diagram">
+  <button class="reveal" data-r>Tap to reveal the flight path</button>
+  <div class="ans">
+    <div class="fig"><svg id="plot" viewBox="0 0 360 360" role="img" aria-label="Hold diagram with entry and holding tracks"></svg></div>
+    <div class="seg view" role="radiogroup" aria-label="Entry sectors"><button id="sOn" role="radio" aria-pressed="true" aria-checked="true">Sectors on</button><button id="sOff" role="radio" aria-pressed="false" aria-checked="false">Sectors off</button></div>
+    <div class="seg view" role="radiogroup" aria-label="Diagram orientation"><button id="vN" role="radio" aria-pressed="true" aria-checked="true">North up</button><button id="vH" role="radio" aria-pressed="false" aria-checked="false">Aircraft heading up</button></div>
+    <div class="ctrl"><button id="play">▶ Play</button><input id="scrub" type="range" min="0" max="1000" value="1000" aria-label="Timeline"></div>
+    <p id="phase" class="mono"></p>
+    <div class="legend"><span><i style="border-color:var(--app)"></i>Approach</span><span><i style="border-color:var(--mag)"></i>Entry</span><span><i style="border-color:var(--dly)"></i>Direct join delay</span><span><i style="border-color:var(--hold)"></i>First hold (with corrections)</span><span><i style="border-color:var(--mute);border-top-style:dashed"></i>Still-air hold</span><span><i style="border-color:var(--ink);border-top-style:dotted"></i>Abeam the fix</span><span><i style="border-color:var(--hold);border-top-style:dashed;border-top-width:1px"></i>±5° inbound tolerance</span></div>
+  </div>
+</section>
+</div>
+
+<style>
+.res{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.res div{border-top:1px solid var(--line);padding-top:8px}
+.res b{display:block;font:700 clamp(24px,6vw,30px)/1.1 "B612 Mono",monospace;white-space:nowrap}
+.res span{font-size:13px;color:var(--mute);display:block}
+.res .k{font-size:13px;color:var(--ink)}
+.res .hl b{color:var(--mag)}
+details{margin-top:14px;font-size:14px;color:var(--mute)}
+summary{cursor:pointer;color:var(--ink);min-height:44px;display:flex;align-items:center}
+details li{margin-bottom:4px}
+</style>
+<section class="card cover" aria-label="Numbers">
+  <button class="reveal" data-r>Tap to reveal the numbers</button>
+  <div class="ans">
+    <div class="res" id="res"></div>
+    <details><summary>How it's worked out</summary><ul>
+      <li>Entry sectors as ICAO: a 70° line through the fix on the holding side splits parallel (110°), offset (70°) and direct (180°), with ±5° flexibility at the boundaries.</li>
+      <li>Drift (1-in-60): max drift = wind speed × 60 ÷ TAS; drift = max drift × sine of the wind angle to the inbound track.</li>
+      <li>Outbound heading = outbound track corrected into wind by 3× drift. With 1× drift then acting, the track made good outbound is 2× drift off the reciprocal.</li>
+      <li>Outbound time accounts for the along-track wind in both rate one turns (1 min each). Timing starts abeam the fix or wings level, whichever is later. Target is a 1-minute inbound leg.</li>
+      <li>The diagram flies your numbers in a simulation with real wind and checks the inbound leg time. Offset entry: 30° offset for 1 min. Parallel entry: 1 min, then back to the fix. The approach is drawn along the heading.</li>
+      <li>This is a training aid, not for operational use.</li>
+    </ul></details>
+  </div>
+</section>
+</div>
+</div>
+<div id="tabWx" role="tabpanel" hidden>
+<style>
+.wxq{display:flex;gap:8px}
+.wxq input{flex:1;font:700 20px "B612 Mono",monospace;text-transform:uppercase;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px;letter-spacing:.08em}
+.wxhead{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:12px}
+.wxname{font-weight:700;font-size:20px;line-height:1.15}
+.cat{font:700 13px "B612 Mono",monospace;padding:3px 9px;border-radius:6px;color:#fff;border:1px solid transparent}
+.cat.VFR{background:#2e7d32}.cat.MVFR{background:#1565c0}.cat.IFR{background:#c62828}.cat.LIFR{background:#8e24aa}
+.cat.BLU{background:#1f5fd1}.cat.WHT{background:#fff;color:#111;border-color:#9aa3ad}.cat.GRN{background:#2e7d32}
+.cat.YLO1{background:#ffe14d;color:#111}.cat.YLO2{background:#e0b400;color:#111}.cat.AMB{background:#f08a00;color:#111}.cat.RED{background:#d32f2f}
+.wxsub{font-size:13px;color:var(--mute);margin:2px 0 8px}
+.wxgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-size:14px}
+.wxgrid b{font:700 18px "B612 Mono",monospace;display:block;white-space:nowrap}
+.raw{font:13px/1.45 "B612 Mono",monospace;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.raw small{display:block;font:11px "B612",sans-serif;color:var(--mute);margin-bottom:2px}
+#wxUse{width:100%;margin-top:10px}
+.atisRow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.atisRow button:disabled{opacity:.45}
+#atisPlay.on,.playbtn.on{background:var(--mag);color:#fff;border-color:var(--mag)}
+.short{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.short h4{margin:0 0 6px;font-size:15px}
+.short label,.short .lbl{display:block;font-size:13px;color:var(--mute);margin-top:8px}
+.short select{width:100%;font:700 18px "B612 Mono",monospace;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:46px}
+.short .seg.msg{display:grid;grid-template-columns:1fr;margin-top:4px}
+.short .seg.msg button{border-bottom:1px solid var(--line)}.short .seg.msg button:last-child{border-bottom:0}
+.short input{width:100%;font:700 17px "B612",sans-serif;padding:8px 10px;margin-top:3px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+.atisNote{font-size:12px;color:var(--mute);margin:6px 0 0}
+#wxMsg{font-size:14px;color:var(--mute);margin:8px 0 0}
+.wxbox>summary{list-style:none;display:block;cursor:pointer;font-weight:700;font-size:17px}
+.wxbox>summary::-webkit-details-marker{display:none}
+.sumrow{display:flex;align-items:center;gap:10px;min-height:44px}
+.chev{font-size:18px;color:var(--mute);transition:transform .2s;display:inline-block}
+.wxbox:not([open]) .chev{transform:rotate(-90deg)}
+#wxSum{margin-left:auto;font-size:14px;font-weight:400;color:var(--mute)}
+.wxbox[open] #wxSum{display:none}
+</style>
+<section class="card wxbox" id="wxBox">
+  <h2 class="wxh">Airfield weather</h2><span id="wxSum" hidden></span>
+  <label for="icao" style="font-size:13px;color:var(--mute);display:block;margin-top:6px">ICAO code</label>
+  <form class="wxq" id="wxForm"><input id="icao" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="EGVP" aria-label="ICAO code"><button type="submit">Get METAR / TAF</button></form>
+  <div id="wxOut"></div>
+  <p id="wxMsg"></p>
+</section>
+</div>
+<div id="tabFq" role="tabpanel" hidden>
+<style>
+.fqsearch{position:relative}
+.fqsearch input{width:100%;font:700 18px "B612",sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
+.sugg{list-style:none;margin:6px 0 0;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.sugg:empty{display:none}
+.sugg button{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;display:flex;gap:10px;align-items:baseline;padding:8px 12px}
+.sugg li:last-child button{border-bottom:0}
+.sugg b{font-family:"B612 Mono",monospace;min-width:3.6em}
+.sugg span{color:var(--mute);font-size:14px}
+.fqhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.fqhead h3{margin:0;font-size:22px;line-height:1.15}
+.mil{font:700 12px "B612 Mono",monospace;background:var(--ink);color:var(--card);padding:2px 7px;border-radius:5px}
+.fqgrp{margin-top:12px}
+.fqgrp h4{margin:0 0 4px;font-size:13px;color:var(--mute);font-weight:400;text-transform:none;border-bottom:1px solid var(--line);padding-bottom:3px}
+.fqrow{display:grid;grid-template-columns:7.2em 3.2em minmax(0,1fr);gap:8px;align-items:baseline;padding:5px 0}
+.fqrow b{font:700 20px "B612 Mono",monospace;white-space:nowrap}
+.band{font:700 11px "B612 Mono",monospace;padding:1px 6px;border-radius:4px;border:1px solid var(--line);text-align:center;color:var(--mute)}
+.band.U{border-color:var(--mag);color:var(--mag)}
+.fqrow span:last-child{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
+.navt{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);gap:4px 10px;align-items:baseline;font-size:14px}
+.navt .hd{font-size:12px;color:var(--mute);border-bottom:1px solid var(--line);padding-bottom:3px}
+.navt b{font:700 17px "B612 Mono",monospace;white-space:nowrap}
+.navt .sub{grid-column:1/-1;font-size:12px;color:var(--mute);margin:-2px 0 4px}
+.fqnote{font-size:12px;color:var(--mute);margin:14px 0 0}
+</style>
+<section class="card">
+  <h2 class="wxh">Airfield frequencies</h2>
+  <label for="fqq" style="font-size:13px;color:var(--mute)">UK airfield name or ICAO code</label>
+  <div class="fqsearch"><input id="fqq" autocomplete="off" spellcheck="false" placeholder="e.g. EGVP or Odiham"><ul class="sugg" id="fqs"></ul></div>
+  <div id="fqOut"></div>
+  <p class="fqnote">Frequencies from OurAirports community data (UK only), with local corrections. They may be out of date: check the UK AIP or UK MIL AIP before flight. Training use only.</p>
+</section>
+</div>
+<div id="tabCb" role="tabpanel" hidden>
+<style>
+#tabCb{max-width:1240px;margin:0 auto}
+.cbbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.cbbar .sp{flex:1}
+.cbbar small{color:var(--mute);font-size:13px}
+.sheet{background:#fff;color:#111;border:1px solid var(--line);border-radius:10px;padding:18px 20px;font-family:Arial,Helvetica,sans-serif}
+.sheet h3{margin:0;background:#9fd8cf;color:#334;text-align:center;font-size:22px;padding:4px;border:1px solid #556;border-bottom:0}
+.hdr{display:grid;grid-template-columns:1.1fr 1.6fr 1fr .9fr 1.1fr 2fr .5fr;border:1px solid #556}
+.hdr>*{border-right:1px solid #556;border-bottom:1px solid #556;min-height:34px;display:flex;align-items:center}
+.hdr .k{background:#a7a9ad;font-weight:700;color:#333;justify-content:flex-end;padding:0 8px;font-size:15px}
+.hdr .k.l{justify-content:flex-start}
+.hdr input{border:0;width:100%;height:100%;font:16px Arial,sans-serif;padding:4px 6px;background:transparent;color:#111;text-align:center}
+.hdr .ac{gap:6px;cursor:pointer}.hdr .ac input{width:18px;height:18px;flex:none}
+.hdr .pair{gap:2px}.hdr .pair span{font-weight:700}
+.ev{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:16px;border-top:1px dashed #666}
+.ev>div{padding:12px 12px 6px}
+.ev>div:first-child{border-right:1px dashed #666}
+.evh{display:grid;grid-template-columns:minmax(0,1fr) 7em;border:1px solid #333}
+.evh label{display:flex;align-items:center;gap:6px;padding:3px 6px;font-size:13px;font-weight:700}
+.evh label+label{border-left:1px solid #333}
+.hl{background:#fff200;padding:0 3px;white-space:nowrap}
+.evh input{border:0;flex:1;min-width:0;font:15px Arial,sans-serif;background:transparent;color:#111;padding:4px 2px}
+.ev textarea{width:100%;min-height:200px;margin-top:8px;border:1px solid #ddd;border-radius:6px;font:15px/1.45 Arial,sans-serif;padding:8px;resize:vertical;background:#fcfcfc;color:#111}
+.evtools{display:flex;justify-content:flex-end;margin-top:4px}
+.evtools button{min-height:32px;font-size:13px;padding:0 10px}
+.cbsaved{font-size:13px;color:var(--mute)}
+@media(max-width:760px){.hdr{grid-template-columns:1fr 1.4fr}.hdr .k{justify-content:flex-start}.ev{grid-template-columns:1fr}.ev>div:first-child{border-right:0;border-bottom:1px dashed #666}}
+@media print{
+  @page{size:A4 landscape;margin:10mm}
+  body.printcb header,body.printcb .tabs,body.printcb #upd,body.printcb .cbbar,body.printcb .evtools,body.printcb [role=tabpanel]:not(#tabCb){display:none!important}
+  body.printcb .wrap{padding:0;max-width:none}
+  body.printcb .sheet{border:0;padding:0}
+  body.printcb .ev textarea{border:0;background:transparent;resize:none;overflow:hidden;min-height:62mm}
+  body.printcb .devbar{display:none!important}
+  body.printcb .sheet,body.printcb .sheet *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body.printcb ::placeholder{color:transparent}
+  body.printcb .hdr input[type=date]::-webkit-calendar-picker-indicator{display:none}
+  body.printcb .ev{break-inside:avoid}
+}
+</style>
+<div class="cbbar">
+  <button id="cbAdd" type="button">+ Add event row</button>
+  <button id="cbPrint" type="button">Print / save PDF</button>
+  <button id="cbCopy" type="button">Copy as text</button>
+  <button id="cbNew" type="button">New sheet</button>
+  <span class="sp"></span><small id="cbSaved" class="cbsaved"></small>
+</div>
+<div class="sheet" id="cbSheet">
+  <h3>Malfunctions / Procedural Instrument Flying</h3>
+  <div class="hdr">
+    <div class="k">DATE</div><div><input data-f="date" type="date" aria-label="Date"></div>
+    <div class="k l">Sortie/LCT</div><div class="pair"><input data-f="sortieA" aria-label="Sortie"><span>/</span><input data-f="sortieB" aria-label="LCT"></div>
+    <div class="k l">SORTIE</div><div style="grid-column:span 2"><input data-f="sortie" aria-label="Sortie title"></div>
+    <div class="k">ON MOTION</div><div class="pair"><input data-f="onA" aria-label="On motion"><span>/</span><input data-f="onB" aria-label="On motion"></div>
+    <div class="k l">Entry IMC</div><div><input data-f="entryImc" aria-label="Entry IMC"></div>
+    <div class="k l">CPG</div><div><input data-f="cpg" aria-label="CPG"></div><label class="k l ac">A/C <input type="checkbox" data-f="acCpg" aria-label="CPG is aircraft commander"></label>
+    <div class="k">OFF MOTION</div><div class="pair"><input data-f="offA" aria-label="Off motion"><span>/</span><input data-f="offB" aria-label="Off motion"></div>
+    <div class="k l">Exit IMC</div><div><input data-f="exitImc" aria-label="Exit IMC"></div>
+    <div class="k l">PILOT</div><div><input data-f="pilot" aria-label="Pilot"></div><label class="k l ac">A/C <input type="checkbox" data-f="acPlt" aria-label="Pilot is aircraft commander"></label>
+  </div>
+  <div id="cbEvents"></div>
+</div>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const norm=a=>((a%360)+360)%360;
+const sdiff=(a,b)=>{const d=norm(a-b);return d>180?d-360:d};
+const rad=d=>d*Math.PI/180, deg=r=>r*180/Math.PI;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
+const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
+const KEY='holdTrainerDev.v1';
+const APP_V='2026-12-15.1';
+const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
+async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
+  // On opening, load the new version straight away (once per version, so a slow server cache can't cause a loop)
+  if(old&&auto){let done=null;try{done=sessionStorage.getItem('htAuto')}catch(_){}if(done!==j.v){try{sessionStorage.setItem('htAuto',j.v)}catch(_){}hardReload()}}}catch(_){}}
+// ---- Airfield weather ----
+const wxLive=id=>`https://aviationweather.gov/api/data/metar?ids=${id}&format=json&taf=true`;
+let wxCurrent=null;
+async function getWx(id){
+  try{const r=await fetch(wxLive(id),{cache:'no-store'});if(r.ok){const j=await r.json();if(Array.isArray(j)&&j.length){const s=j[0];return{st:{...s,id:s.icaoId},src:'live'}}}}catch(_){}
+  const r=await fetch('../wx.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('Weather file not available yet');
+  const j=await r.json();return{st:j.stations.find(s=>s.id===id),src:'copy',fetched:j.fetched};
+}
+const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+function showWx(id,res){
+  const out=$('wxOut');out.innerHTML='';wxCurrent=null;
+  const st=res.st;
+  if(!st){$('wxMsg').textContent=`No METAR found for ${id}. Check the code; some airfields don't publish reports, or may be closed.`;return}
+  wxCurrent=st;
+  $('wxSum').textContent=`${id} ${st.wspd===0?'Calm':((st.wdir==='VRB'||st.wdir==null)?'VRB':String(st.wdir).padStart(3,'0'))+'/'+st.wspd}`;
+  const nm=niceName(st,id);
+  const head=el('div','wxhead');head.append(el('span','wxname',nm));
+  const mil=isMil(id,(AP||{})[id]);
+  if(mil){const cs=colourState(parseMetar(st.rawOb||''));if(cs){const c=el('span','cat '+cs.code,cs.code);c.title=cs.why;head.append(c)}}
+  else if(st.fltCat){head.append(el('span','cat '+st.fltCat,st.fltCat))}
+  out.append(head);
+  const obs=st.obsTime?new Date(st.obsTime*1000):null;
+  const ago=obs?Math.max(0,Math.round((Date.now()-obs)/60000)):null;
+  out.append(el('div','wxsub',`${id}${obs?` · observed ${String(obs.getUTCHours()).padStart(2,'0')}${String(obs.getUTCMinutes()).padStart(2,'0')}Z (${ago<120?ago+' min':Math.round(ago/60)+' h'} ago)`:''}${res.src==='copy'?` · from the app's copy, updated ${(res.fetched||'').slice(11,16)}Z`:' · live'}`));
+  const vrb=st.wdir==='VRB'||st.wdir==null;
+  const wind=st.wspd===0?'Calm':`${vrb?'VRB':String(st.wdir).padStart(3,'0')}/${st.wspd}${st.wgst?'G'+st.wgst:''} kt`;
+  const g=el('div','wxgrid');
+  [['Wind (true)',wind],['Visibility',st.visib==null?'—':(String(st.visib).includes('+')||st.visib>=6?'10 km+':Math.round(st.visib*1.609)+' km')],
+   ['QNH',st.altim?Math.round(st.altim)+' hPa':'—'],['Temp / dew',st.temp!=null?`${Math.round(st.temp)}/${st.dewp!=null?Math.round(st.dewp):'—'} °C`:'—']]
+   .forEach(([k,v])=>{const d=el('div',null,k);d.append(el('b',null,v));g.append(d)});
+  out.append(g);
+  const raw=(lab,txt)=>{const p=el('p','raw');p.append(el('small',null,lab),document.createTextNode(txt));return p};
+  if(st.rawOb)out.append(raw('METAR',st.rawOb));
+  out.append(raw('TAF',st.rawTaf?st.rawTaf.replace(/\s+(BECMG|TEMPO|FM\d{6}|PROB\d{2}(?: TEMPO)?)/g,'\n  $1'):'No TAF issued'));
+  if(st.rawOb){const row=el('div','atisRow'),prep=el('button',null,'Prep ATIS'),play=el('button',null,'▶ Play ATIS'),box=el('div');
+    play.id='atisPlay';play.className='playbtn';play.dataset.lbl='▶ Play ATIS';play.disabled=true;row.append(prep,play);out.append(row,box);
+    prep.onclick=async()=>{stopSpeech();const ap=(await airports())[id];const a=buildAtis(st,ap,id);atisNow=a;box.innerHTML='';
+      const p=el('p','raw');p.append(el('small',null,`Practice ATIS · information ${a.letter}${a.freq?' · ATIS '+a.freq:''}`),document.createTextNode(a.text));box.append(p);
+      box.append(el('p','atisNote',`Made from the METAR for training. ${a.rwyNote} Not a real broadcast.`));
+      play.disabled=!window.speechSynthesis;if(!window.speechSynthesis)box.append(el('p','atisNote','Speech is not available in this browser.'))};
+    play.onclick=()=>{if(speaking&&playBtn===play){stopSpeech();return}if(atisNow)speak(atisNow.speech,play)};
+    if(SHORT[id])out.append(shortAtisPanel(id,st));
+  }
+  if(st.wspd>0&&!vrb){const b=el('button',null,`Use ${String(st.wdir).padStart(3,'0')}/${st.wspd} in the hold`);b.id='wxUse';
+    b.onclick=()=>{$('wd').value=String(st.wdir).padStart(3,'0');$('ws').value=st.wspd;setTab('hold');run();window.scrollTo({top:0,behavior:'smooth'})};out.append(b)}
+  $('wxMsg').textContent='METAR wind is in degrees true; hold tracks are magnetic (UK variation is about 0–2° W). Training aid only — check official sources before flight.';
+}
+// ---- Short ATIS (station-specific) ----
+const SHORT={EGVP:{name:'Wallop',msgs:['Porton transit area open','Porton transit area closed','']}};
+// Local runway lists for airfields missing from the database (heading = designator x 10)
+const RWY_LOCAL={EGVP:['08','26','17','35','HALS 04','HALS 22']};
+const rwySpeak=r=>/^HALS/i.test(r)?'HALS '+dig(r.replace(/\D/g,'')):dig(r);
+function shortAtisPanel(id,st){const cfg=SHORT[id],wrap=el('div','short');wrap.append(el('h4',null,'Short ATIS'));
+  const get=(k,d)=>{try{return localStorage.getItem(KEY+'.short.'+id+'.'+k)??d}catch(_){return d}},put=(k,v)=>{try{localStorage.setItem(KEY+'.short.'+id+'.'+k,v)}catch(_){}};
+  const o=parseMetar(st.rawOb||''),auto=pickRunway((AP||{})[id],o.wind,id);
+  const rwL=el('label',null,'Runway in use'),rw=el('select');
+  const list=RWY_LOCAL[id]||Array.from({length:36},(_,i)=>String(i+1).padStart(2,'0'));
+  for(const r of list)rw.append(new Option(r+(r===auto?'  (most into wind)':''),r));
+  rw.value=auto||list[0];rwL.append(rw);
+  const msL=el('div','lbl','Message'),seg=el('div','seg msg');let msgVal=get('msg',cfg.msgs[0]);if(!cfg.msgs.includes(msgVal))msgVal=cfg.msgs[0];
+  const ms={get value(){return msgVal}};
+  for(const m of cfg.msgs){const b=el('button',null,m||'No message');b.type='button';b.setAttribute('aria-pressed',m===msgVal);
+    b.onclick=()=>{msgVal=m;put('msg',m);for(const x of seg.children)x.setAttribute('aria-pressed',x===b)};seg.append(b)}
+  msL.append(seg);
+  const row=el('div','atisRow'),prep=el('button',null,'Prep short ATIS'),play=el('button','playbtn','▶ Play short');play.dataset.lbl='▶ Play short';play.disabled=true;row.append(prep,play);
+  const box=el('div');let sp='';
+  prep.onclick=()=>{stopSpeech();const L=PH[Math.floor(st.obsTime/1800)%26],Ls=PHS[L]||L,cs=colourState(o),r=rw.value.trim().toUpperCase(),m=ms.value.trim().replace(/\.$/,'');
+    const parts=[[`${cfg.name} information ${L}`,`${cfg.name} information ${Ls}`]];
+    parts.push(r?[`Runway ${r}`,`runway ${rwySpeak(r)}`]:['Runway not set','runway not set']);
+    if(cs)parts.push([`Colour state ${cs.name}`,`colour state ${cs.name.replace(' 1',' one').replace(' 2',' two')}`]);
+    if(m)parts.push([m,m]);parts.push([`${cfg.name} information ${L}`,`${cfg.name} information ${Ls}`]);
+    box.innerHTML='';const p=el('p','raw');p.append(el('small',null,`Short ATIS · information ${L}`),document.createTextNode(parts.map(x=>x[0]).join('. ')+'.'));box.append(p);
+    sp=parts.map(x=>x[1]).join('. ')+'.';play.disabled=!window.speechSynthesis};
+  play.onclick=()=>{if(speaking&&playBtn===play){stopSpeech();return}if(sp)speak(sp,play)};
+  wrap.append(rwL,msL,row,box);return wrap}
+// ---- Practice ATIS ----
+let AP=null,atisNow=null,speaking=false;
+async function airports(){if(AP)return AP;try{const r=await fetch('../airports.json?t='+Date.now(),{cache:'no-store'});AP=r.ok?await r.json():{}}catch(_){AP={}}return AP}
+function niceName(st,id){return (st.name||id).replace(/(\s*,\s*[A-Z]{0,3})+\s*$/,'').replace(/\//g,' ').replace(/\s*\bArpt\b/g,'').replace(/[()]/g,'').replace(/\s{2,}/g,' ').trim()}
+const PH=['Alfa','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett','Kilo','Lima','Mike','November','Oscar','Papa','Quebec','Romeo','Sierra','Tango','Uniform','Victor','Whiskey','X-ray','Yankee','Zulu'];
+const PHS={Alfa:'Alpha',Juliett:'Juliet'};
+const DW=['zero','one','two','three','four','five','six','seven','eight','niner'];
+const dig=v=>String(v).split('').map(c=>c==='.'?'decimal':/\d/.test(c)?DW[+c]:c==='L'?' left':c==='R'?' right':c==='C'?' centre':c).join(' ').replace(/\s+/g,' ').trim();
+const hgt=ft=>{const th=Math.floor(ft/1000),hu=Math.round((ft%1000)/100);return [th?dig(th)+' thousand':'',hu?DW[hu]+' hundred':''].filter(Boolean).join(' ')||'zero'};
+const tsp=n=>n<0?'minus '+dig(-n):dig(n);
+const WXW={DZ:'drizzle',RA:'rain',SN:'snow',SG:'snow grains',PL:'ice pellets',GR:'hail',GS:'small hail',UP:'precipitation',BR:'mist',FG:'fog',FU:'smoke',VA:'volcanic ash',DU:'dust',SA:'sand',HZ:'haze',SQ:'squalls',FC:'funnel cloud',SS:'sandstorm',DS:'duststorm',PO:'dust whirls',MI:'shallow',PR:'partial',BC:'patches of',DR:'drifting',BL:'blowing',FZ:'freezing'};
+function wxWords(w){let s=w,int='',vc=false;if(s[0]==='-'){int='light ';s=s.slice(1)}else if(s[0]==='+'){int='heavy ';s=s.slice(1)}
+  if(s.startsWith('VC')){vc=true;s=s.slice(2)}let ts=false,sh=false;const parts=[];
+  for(const c of s.match(/.{2}/g)||[]){if(c==='TS')ts=true;else if(c==='SH')sh=true;else parts.push(WXW[c]||c)}
+  let p=parts.join(' ');if(sh)p=(p?p+' ':'')+'showers';p=(int+p).trim();if(ts)p='thunderstorm'+(p?' with '+p:'');if(vc)p+=' in the vicinity';return p}
+function parseMetar(raw){const o={wx:[],cloud:[]};
+  for(const w of raw.replace(/=$/,'').split(/\s+/)){let m;
+    if(/^(NOSIG|TEMPO|BECMG)$/.test(w)||/^RE[A-Z]/.test(w))break;
+    if(m=w.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?KT$/))o.wind={dir:m[1],spd:+m[2],gust:m[3]?+m[3]:null};
+    else if(m=w.match(/^(\d{3})V(\d{3})$/))o.vary=[m[1],m[2]];
+    else if(w==='CAVOK')o.cavok=true;
+    else if(/^\d{4}$/.test(w)&&o.vis==null&&o.wind)o.vis=+w;
+    else if(m=w.match(/^(FEW|SCT|BKN|OVC)(\d{3}|\/\/\/)(CB|TCU)?/))o.cloud.push({c:m[1],h:m[2]==='///'?null:+m[2]*100,t:m[3]||null});
+    else if(m=w.match(/^VV(\d{3})/))o.vv=+m[1]*100;
+    else if(/^(NSC|NCD|SKC|CLR)$/.test(w))o.nsc=w;
+    else if(m=w.match(/^(M?\d{2})\/(M?\d{2})?$/))o.temp=[m[1],m[2]];
+    else if(m=w.match(/^Q(\d{4})$/))o.qnh=m[1];
+    else if(w.length>=2&&/[A-Z]{2}/.test(w)&&/^(\+|-)?(VC)?(MI|PR|BC|DR|BL|SH|TS|FZ)?(DZ|RA|SN|SG|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ|PO|SQ|FC|SS|DS)*$/.test(w))o.wx.push(w);
+  }return o}
+// UK/NATO colour state: lowest cloud base of SCT (3/8) or more, and visibility
+const CS=[['BLU','Blue',2500,8000],['WHT','White',1500,5000],['GRN','Green',700,3700],['YLO1','Yellow 1',500,2500],['YLO2','Yellow 2',300,1600],['AMB','Amber',200,800]];
+// Military airfield: owner M in the airfield data, else a UK military ICAO block
+function isMil(id,ap){if(ap&&ap.owner)return ap.owner==='M';return /^EG(D[A-FH-Z]|O|Q|U|V|W|X|Y)/.test(id)}
+function colourState(o){if(!o.wind&&!o.cloud.length&&o.vis==null&&!o.cavok)return null;
+  let base=Infinity,vis=o.cavok?10000:(o.vis!=null?o.vis:Infinity);
+  if(o.vv!=null)base=o.vv;else for(const c of o.cloud)if(c.c!=='FEW'&&c.h!=null)base=Math.min(base,c.h);
+  const hit=CS.find(([, ,b,v])=>base>=b&&vis>=v);const r=hit||['RED','Red'];
+  return{code:r[0],name:r[1],why:`Cloud base ${base===Infinity?'none (SCT or more)':base+' ft'}, visibility ${vis===Infinity?'not reported':vis>=9999?'10 km+':vis+' m'}`}}
+function pickRunway(ap,wind,id){const loc=RWY_LOCAL[id];
+  if(loc){const main=loc.filter(r=>/^\d/.test(r));if(!wind||wind.dir==='VRB'||!wind.spd)return main[0];return main.reduce((b,r)=>{const h=parseInt(r.replace(/\D/g,''))*10,hb=parseInt(b.replace(/\D/g,''))*10;return Math.cos(rad(+wind.dir-h))>Math.cos(rad(+wind.dir-hb))?r:b})}
+  if(!ap||!ap.rwys)return null;const ends=[];
+  for(const r of ap.rwys){if(!r.id||!r.id.includes('/'))continue;const[a,b]=r.id.split('/');let h=parseFloat(r.aln);if(isNaN(h))h=parseInt(a)*10;if(isNaN(h))continue;ends.push({id:a,h},{id:b,h:h+180})}
+  if(!ends.length)return null;if(!wind||wind.dir==='VRB'||!wind.spd)return ends[0].id;
+  return ends.reduce((b,e)=>Math.cos(rad(+wind.dir-e.h))>Math.cos(rad(+wind.dir-b.h))?e:b).id}
+function buildAtis(st,ap,id){const o=parseMetar(st.rawOb||'');const nm=niceName(st,id);
+  const obs=new Date(st.obsTime*1000),hhmm=String(obs.getUTCHours()).padStart(2,'0')+String(obs.getUTCMinutes()).padStart(2,'0');
+  const L=PH[Math.floor(st.obsTime/1800)%26],Ls=PHS[L]||L,seg=[],add=(d,sp)=>seg.push([d,sp??d]);
+  add(`This is ${nm} information ${L}`,`This is ${nm} information ${Ls}`);add(`Time ${hhmm}`,`time ${dig(hhmm)}`);
+  const rw=pickRunway(ap,o.wind,id);if(rw)add(`Runway in use ${rw}`,`runway in use ${rwySpeak(rw)}`);
+  if(o.wind){const w=o.wind;if(!w.spd)add('Surface wind calm');
+    else if(w.dir==='VRB')add(`Surface wind variable ${w.spd} knots`,`surface wind variable, ${dig(w.spd)} knots`);
+    else add(`Surface wind ${w.dir} degrees ${w.spd} knots${w.gust?', maximum '+w.gust+' knots':''}`,`surface wind ${dig(w.dir)} degrees, ${dig(w.spd)} knots${w.gust?', maximum '+dig(w.gust)+' knots':''}`);
+    if(o.vary)add(`Varying between ${o.vary[0]} and ${o.vary[1]} degrees`,`varying between ${dig(o.vary[0])} and ${dig(o.vary[1])} degrees`)}
+  if(o.cavok)add('CAVOK','cav okay');
+  else{if(o.vis!=null){const v=o.vis;if(v>=9999)add('Visibility 10 kilometres or more','visibility one zero kilometres or more');
+      else if(v>=5000)add(`Visibility ${Math.floor(v/1000)} kilometres`,`visibility ${dig(Math.floor(v/1000))} kilometres`);
+      else add(`Visibility ${v} metres`,`visibility ${hgt(v)} metres`)}
+    o.wx.forEach(w=>{const t=wxWords(w);if(t)add(t[0].toUpperCase()+t.slice(1),t)});
+    const cl=(c,sp)=>`${{FEW:'few',SCT:'scattered',BKN:'broken',OVC:'overcast'}[c.c]}${c.t==='CB'?' cumulonimbus':c.t==='TCU'?' towering cumulus':''}${c.h==null?'':' '+(sp?hgt(c.h):c.h)+' feet'}`;
+    if(o.vv!=null)add(`Sky obscured, vertical visibility ${o.vv} feet`,`sky obscured, vertical visibility ${hgt(o.vv)} feet`);
+    else if(o.cloud.length)add('Cloud '+o.cloud.map(c=>cl(c,0)).join(', '),'cloud '+o.cloud.map(c=>cl(c,1)).join(', '));
+    else if(o.nsc)add(o.nsc==='NCD'?'No cloud detected':'No significant cloud')}
+  if(o.temp){const tv=x=>x?(x[0]==='M'?-(+x.slice(1)):+x):null,T=tv(o.temp[0]),D=tv(o.temp[1]);
+    add(`Temperature ${T}, dew point ${D??'not available'}`,`temperature ${tsp(T)}, dew point ${D==null?'not available':tsp(D)}`)}
+  if(o.qnh)add(`QNH ${o.qnh} hectopascals`,`Q N H ${dig(o.qnh)} hectopascals`);
+  if(isMil(id,ap)){const cs=colourState(o);if(cs)add(`Colour state ${cs.name}`,`colour state ${cs.name.replace(' 1',' one').replace(' 2',' two')}`)}
+  add(`Acknowledge information ${L} on first contact`,`acknowledge information ${Ls} on first contact`);
+  const fq=ap&&ap.freqs?(ap.freqs.split(';').find(f=>/^ATIS,/.test(f))||'').split(',')[1]:'';
+  return{letter:L,freq:fq||'',text:seg.map(x=>x[0]).join('. ')+'.',speech:seg.map(x=>x[1]).join('. ')+'.',
+    rwyNote:rw?'Runway chosen as the one most into wind.':'No runway data for this airfield, so no runway is given.'}}
+let playBtn=null;
+function setPlay(on,btn){if(btn)playBtn=btn;speaking=on;for(const b of document.querySelectorAll('.playbtn')){const me=on&&b===playBtn;b.textContent=me?'■ Stop':b.dataset.lbl;b.classList.toggle('on',me)}}
+// Radio effect: band-limited hiss, random crackle and squelch bursts, played alongside the speech
+const RADIO={ctx:null,nodes:[],timer:null};
+function radioNoise(ctx){const b=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const src=ctx.createBufferSource();src.buffer=b;src.loop=true;return src}
+function radioChain(ctx,src,g){const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=400;
+  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=1900;bp.Q.value=0.6;const gn=ctx.createGain();gn.gain.value=g;
+  src.connect(hp);hp.connect(bp);bp.connect(gn);gn.connect(ctx.destination);return gn}
+function radioStart(){try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;const ctx=RADIO.ctx=RADIO.ctx||new AC();ctx.resume();radioStop(true);
+  const t=ctx.currentTime,hiss=radioNoise(ctx),hg=radioChain(ctx,hiss,0);hg.gain.setValueAtTime(0.32,t);hg.gain.exponentialRampToValueAtTime(0.045,t+0.25);hiss.start();
+  const cr=radioNoise(ctx),cg=radioChain(ctx,cr,0);cr.start();RADIO.nodes=[hiss,hg,cr,cg];
+  RADIO.timer=setInterval(()=>{if(Math.random()<0.45){const n=ctx.currentTime,a=0.12+Math.random()*0.35;cg.gain.setValueAtTime(a,n);cg.gain.exponentialRampToValueAtTime(0.0001,n+0.01+Math.random()*0.04)}},70)}catch(_){}}
+function radioStop(now){clearInterval(RADIO.timer);RADIO.timer=null;const ctx=RADIO.ctx,[hiss,hg,cr]=RADIO.nodes;RADIO.nodes=[];if(!ctx||!hiss)return;
+  try{const t=ctx.currentTime;if(now){hiss.stop();cr.stop();return}
+    hg.gain.cancelScheduledValues(t);hg.gain.setValueAtTime(0.3,t+0.05);hg.gain.exponentialRampToValueAtTime(0.0001,t+0.3);hiss.stop(t+0.32);cr.stop(t+0.05)}catch(_){}}
+function stopSpeech(){try{window.speechSynthesis&&speechSynthesis.cancel()}catch(_){}radioStop(true);setPlay(false)}
+function speak(txt){const ss=window.speechSynthesis;if(!ss)return;ss.cancel();const u=new SpeechSynthesisUtterance(txt);
+  const vs=ss.getVoices(),gb=vs.filter(v=>/en.GB/i.test(v.lang)),
+    v=gb.find(v=>/Serena|Martha|Kate|Stephanie|Google UK English Female|Libby|Sonia|Hazel|Maisie|Susan/i.test(v.name))
+      ||gb.find(v=>!/Daniel|Arthur|Oliver|George|Ryan|Thomas|Male/i.test(v.name))||gb[0]||vs.find(v=>/^en/i.test(v.lang));
+  if(v)u.voice=v;u.lang=v?v.lang:'en-GB';u.rate=0.92;u.pitch=0.95;u.onend=u.onerror=()=>{radioStop(false);setPlay(false)};radioStart();setTimeout(()=>ss.speak(u),350);setPlay(true,arguments[1])}
+if(window.speechSynthesis){speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>speechSynthesis.getVoices()}
+async function lookupWx(){
+  stopSpeech();atisNow=null;
+  const id=$('icao').value.trim().toUpperCase();$('icao').value=id;
+  if(!/^[A-Z]{4}$/.test(id)){$('wxMsg').textContent='Enter a 4-letter ICAO code, e.g. EGVP.';return}
+  $('wxMsg').textContent='Fetching…';$('wxOut').innerHTML='';
+  try{const w=await getWx(id);await airports();showWx(id,w);try{localStorage.setItem(KEY+'.icao',id)}catch(_){}}
+  catch(e){$('wxMsg').textContent='Could not fetch weather: '+e.message}
+}
+
+function read(){
+  const v=id=>parseFloat($(id).value);
+  return {hdg:norm(v('hdg')),tas:v('tas'),inb:norm(v('inb')),wd:norm(v('wd')),ws:v('ws'),right};
+}
+
+function compute(p){
+  const out=norm(p.inb+180), dir=p.right?1:-1;
+  const rel=norm(p.hdg-p.inb), r=p.right?rel:norm(-rel);
+  const entry=(r>110&&r<180)?'offset':(r>=180&&r<290)?'parallel':'direct';
+  const names={110:['direct','offset'],180:['offset','parallel'],290:['parallel','direct']};
+  const nb=[110,180,290].find(b=>Math.abs(sdiff(r,b))<=5);
+  const ang=rad(p.wd-p.inb), xw=p.ws*Math.sin(ang), hw=p.ws*Math.cos(ang);
+  const maxDrift=p.ws*60/p.tas, d=Math.round(maxDrift*Math.sin(ang));
+  const along=Math.sqrt(Math.max(p.tas**2-xw**2,0)), gsIn=along-hw, gsOut=along+hw;
+  const tMin=hw>0?(gsIn-2*hw)/gsOut:(gsIn-hw)/gsOut;
+  let tSec=Math.round(tMin*60), warn='';
+  if(tSec<15){warn='Headwind inbound is too strong for a 1-minute inbound leg; outbound time set to the minimum of 0:15.';tSec=15}
+  // Direct join delay (Apache technique): 5 s per 30 deg between heading to the fix and the inbound track, max 15 s
+  const djDiff=Math.abs(sdiff(p.hdg,p.inb)),djSide=sdiff(p.hdg,p.inb)*dir>0;
+  const djDelay=entry==='direct'?Math.min(15,Math.round(djDiff/30)*5):0;
+  return {djDiff,djSide,djDelay,djPause:norm(p.inb+90*dir),out,dir,rel,r,entry,near:nb?names[nb]:null,xw,hw,maxDrift,d,gsIn,gsOut,tSec,warn,
+    inHdg:norm(p.inb+d),outHdg:norm(out-3*d),outTrk:norm(out-2*d),offTrk:norm(out-30*dir)};
+}
+
+function simulate(p,res){
+  const dt=0.5,rate=3,dir=res.dir,v=p.tas/3600;
+  const wx=-p.ws*Math.sin(rad(p.wd))/3600, wy=-p.ws*Math.cos(rad(p.wd))/3600;
+  const ux=Math.sin(rad(p.inb)), uy=Math.cos(rad(p.inb));
+  const wca=trk=>deg(Math.asin(clamp(p.ws*Math.sin(rad(p.wd-trk))/p.tas,-1,1)));
+  const pts=[], marks=[];
+  for(let s=-90;s<0;s+=2)pts.push({x:-Math.sin(rad(p.hdg))*v*-s,y:-Math.cos(rad(p.hdg))*v*-s,t:s,h:p.hdg,ph:'Approaching the fix',seg:0});
+  let x=0,y=0,h=p.hdg,t=0,seg=1,phase,tgt,tdir,turned=0,timer=0,timing=false,legStart=0,prev=0,inbTime=null,estStart=null,estSec=null,estPt=null,estBest=0,estBestPt=null;
+  const ahead=()=>x*ux+y*uy, xt=()=>x*uy-y*ux;
+  const gIn=()=>norm(p.inb+wca(p.inb)-clamp(xt()*100,-40,40));
+  const gFix=()=>{const b=norm(deg(Math.atan2(-x,-y)));return norm(b+wca(b))};
+  const turnTo=(g,d)=>{const rem=d>0?norm(g-h):norm(h-g);if(rem<=rate*dt||rem>359.5){h=norm(g);return true}h=norm(h+d*rate*dt);return false};
+  const steer=g=>{const dd=sdiff(g,h);h=Math.abs(dd)<=rate*dt?norm(g):norm(h+Math.sign(dd)*rate*dt)};
+  const passed=(g,d)=>{const rem=d>0?norm(g-h):norm(h-g);return rem<=rate*dt||rem>180};
+  const sideW=dir>0?'right':'left', oppW=dir>0?'left':'right';
+  let dly=false;
+  if(res.entry==='direct')phase=res.djDelay?(res.djSide?'djHold':'djTurn'):'outTurn';
+  else if(res.entry==='offset'){phase='entryTurn';tgt=norm(res.offTrk+wca(res.offTrk));tdir=sdiff(tgt,h)>=0?1:-1}
+  else{phase='entryTurn';tgt=norm(res.out+wca(res.out));tdir=-dir}
+  let lbl='';
+  for(let i=0;i<4000;i++){
+    switch(phase){
+      case 'entryTurn':lbl=res.entry==='offset'?`Turn onto offset track ${H(res.offTrk)}`:`Turn ${oppW} onto outbound, non-holding side`;
+        if(turnTo(tgt,tdir)){phase='entryLeg';timer=0;marks.push([x,y,pts.length])}break;
+      case 'entryLeg':timer+=dt;
+        if(res.entry==='parallel'){// track the reciprocal of the inbound track (through the fix), drift applied
+          steer(norm(res.out+wca(res.out)+clamp(xt()*120,-45,45)));lbl=`Parallel: tracking ${H(res.out)} (reciprocal), ${T(timer)} / 1:00`}
+        else lbl=`Offset leg ${T(timer)} / 1:00`;
+        if(timer>=60){phase=res.entry==='offset'?'inTurn':'parTurn';turned=0;marks.push([x,y,pts.length])}break;
+      case 'parTurn':lbl=`Turn ${oppW} towards the holding side, back to the fix`;h=norm(h-dir*rate*dt);turned+=rate*dt;
+        if((turned>=90&&passed(gFix(),-dir))||turned>400){phase='homing';prev=Math.hypot(x,y)}break;
+      case 'homing':lbl='Track direct to the fix';steer(gFix());break;
+      case 'djTurn':lbl=`Clock started. Turn ${sideW} rate 1, roll out on ${H(res.djPause)}`;dly=false;
+        if(turnTo(res.djPause,dir)){phase='djHold';timer=0;marks.push([x,y,pts.length])}break;
+      case 'djHold':dly=true;timer+=dt;lbl=`Delay: hold ${H(h)} for ${res.djDelay} s · ${T(timer)}`;
+        if(timer>=res.djDelay){phase='outTurn';dly=false;marks.push([x,y,pts.length])}break;
+      case 'outTurn':lbl=`Turn ${sideW} onto outbound heading ${H(res.outHdg)}`;
+        if(turnTo(res.outHdg,dir)){phase='outLeg';timing=ahead()<=0;timer=0;if(timing)marks.push([x,y,pts.length])}break;
+      case 'outLeg':if(!timing&&ahead()<=0){timing=true;timer=0;marks.push([x,y,pts.length])}
+        lbl=timing?`Outbound ${T(timer)} / ${T(res.tSec)}`:'Outbound, start timing when abeam the fix';
+        {// keep enough room from the inbound track for a rate one turn (allowing for wind in the turn)
+          const r1=v/rad(rate), wl=(wx*uy-wy*ux)*3600, room=dir*xt(), need=2*r1-dir*wl/60+0.03;
+          const par=norm(res.out+wca(res.out)), closing=sdiff(res.outHdg,par)*dir>0;
+          if(closing&&room<need){steer(par);lbl+=' · easing off to keep turn room'}else steer(res.outHdg)}
+        if(timing){timer+=dt;if(timer>=res.tSec){phase='inTurn';turned=0;marks.push([x,y,pts.length])}}break;
+      case 'inTurn':{
+        // Rate one for the first half; in the second half adjust the rate (half rate to rate two) to roll out on the inbound track
+        const tgtH=norm(p.inb+wca(p.inb)), phi=dir>0?norm(tgtH-h):norm(h-tgtH);
+        const wl=(wx*uy-wy*ux)*3600;
+        const ef=R=>{const rr=v/rad(R),cb=h+90*dir,ec=(x+rr*Math.sin(rad(cb)))*uy-(y+rr*Math.cos(rad(cb)))*ux;return ec-dir*rr+wl*(phi/R)/3600};
+        let R=rate,note='';
+        if(phi<200&&(turned>=90||dir*ef(rate)<-0.005)){let best=rate,be=Infinity;
+          for(let q=rate*0.75;q<=2*rate+1e-9;q+=0.1){const e=Math.abs(ef(q))+(dir*ef(q)<-0.005?1:0);if(e<be){be=e;best=q}}
+          R=best;note=R>rate*1.15?' (tightening)':R<rate*0.85?' (easing)':''}
+        lbl=`Turn ${sideW} to intercept inbound ${H(p.inb)}${note}`;
+        h=norm(h+dir*R*dt);turned+=R*dt;
+        const left=dir>0?norm(tgtH-h):norm(h-tgtH);
+        const wide=dir*ef(R)>0.05;
+        if((turned>=90&&(left<=R*dt||left>200||(wide&&passed(gIn(),dir))))||turned>400){if(left<=R*dt)h=tgtH;phase='inLeg';legStart=t}break;}
+      case 'inLeg':lbl=`Inbound ${T(t-legStart)}, heading ≈ ${H(res.inHdg)}`;steer(gIn());break;
+    }
+    x+=(v*Math.sin(rad(h))+wx)*dt;y+=(v*Math.cos(rad(h))+wy)*dt;t+=dt;
+    if(phase==='inLeg'&&seg===2&&-ahead()>0.3){// bearing error from the fix; ignored in the last 0.15 nm where it swings
+      const dev=Math.abs(deg(Math.atan2(xt(),-ahead())));
+      if(dev<=5){if(estStart==null){estStart=t;estPt=pts.length}}else{estStart=null;estPt=null}
+      if(estStart!=null&&t-estStart>=estBest){estBest=t-estStart;estBestPt=estPt}
+      }
+    pts.push({x,y,t,h,ph:lbl,seg,dl:dly});
+    if(phase==='inLeg'&&ahead()>=0&&t-legStart>2){
+      if(seg===2){inbTime=t-legStart;estSec=estStart!=null?t-estStart:estBest;if(estStart==null)estPt=estBestPt;break}
+      seg=2;phase='outTurn';
+    }else if(phase==='homing'){const dd=Math.hypot(x,y);if(dd<0.03||(dd>prev&&dd<0.3)){seg=2;phase='outTurn'}prev=dd}
+  }
+  pts.push({...pts[pts.length-1],ph:inbTime?`Over the fix. Inbound leg took ${T(inbTime)}`:'Over the fix'});
+  return {pts,marks,inbTime,estSec,estPt};
+}
+
+const svg=$('plot');
+const apache=b=>`<circle r="12.5" fill="var(--mag)" fill-opacity=".12" stroke="var(--mag)" stroke-opacity=".5" stroke-width=".6"/>
+  <g stroke="var(--card)" stroke-width="3" stroke-linecap="round"><path d="M-8,-1.5H8M-1,-1.5V0" /><path d="M0,5V16M-4.2,15H4.2"/></g>
+  <g fill="var(--mag)" stroke="var(--card)" stroke-width=".7">
+   <rect x="-8.4" y="-2.6" width="16.8" height="2.2" rx=".6"/><rect x="-8.9" y="-3.4" width="1.6" height="3.8" rx=".5"/><rect x="7.3" y="-3.4" width="1.6" height="3.8" rx=".5"/>
+   <rect x="-.9" y="4" width="1.8" height="12.5" rx=".8"/><rect x="-4.4" y="14.2" width="8.8" height="1.9" rx=".6"/>
+   <ellipse cx="-3.4" cy="0" rx="1.5" ry="3.6"/><ellipse cx="3.4" cy="0" rx="1.5" ry="3.6"/>
+   <path d="M0,-12.5C1.9,-12.5 2.5,-9.5 2.5,-6.5L2.7,3L1.1,6.5H-1.1L-2.7,3L-2.5,-6.5C-2.5,-9.5 -1.9,-12.5 0,-12.5Z"/>
+   <path d="M-.9,-9.2H.9V-5.6H-.9Z" fill="var(--card)" stroke="none" opacity=".7"/>
+  </g>
+  <line x1="-1.4" y1="13.2" x2="-1.4" y2="18.6" stroke="var(--ink)" stroke-width="1.1"/>
+  <g transform="rotate(${b})" stroke="var(--ink)" stroke-width="1.1" stroke-linecap="round" opacity=".85"><path d="M-12.5,0H12.5M0,-12.5V12.5"/></g>
+  <circle r="1.1" fill="var(--ink)"/>`;
+// CFS wind symbol: shaft along the wind with three chevrons pointing downwind
+const windSym=(b,len)=>{const ch=[-0.35,0,0.35].map(f=>`<path d="M-6,${f*len+6}L0,${f*len}L6,${f*len+6}" fill="none"/>`).join('');
+  return `<g transform="rotate(${b})" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line y1="${len/2}" y2="${-len/2}"/>${ch}</g>`};
+function draw(upto){
+  const p=P,res=R,rot=headUp?p.hdg:0,c=Math.cos(rad(rot)),s=Math.sin(rad(rot));
+  const rt=(x,y)=>[x*c-y*s,x*s+y*c];
+  const ux=Math.sin(rad(p.inb)),uy=Math.cos(rad(p.inb)),Rx=uy*res.dir,Ry=-ux*res.dir;
+  const L=p.tas/60,r=p.tas/(60*Math.PI),tpl=[];
+  for(let k=0;k<=24;k++){const f=Math.PI*k/24;tpl.push([r*Rx+r*(-Math.cos(f)*Rx+Math.sin(f)*ux),r*Ry+r*(-Math.cos(f)*Ry+Math.sin(f)*uy)])}
+  for(let k=0;k<=24;k++){const f=Math.PI*k/24,cx=r*Rx-L*ux,cy=r*Ry-L*uy;tpl.push([cx+r*(Math.cos(f)*Rx-Math.sin(f)*ux),cy+r*(Math.cos(f)*Ry-Math.sin(f)*uy)])}
+  tpl.push(tpl[0]);
+  const all=[...sim.pts.map(q=>[q.x,q.y]),...tpl].map(q=>rt(...q));
+  let x0=Math.min(...all.map(q=>q[0])),x1=Math.max(...all.map(q=>q[0])),y0=Math.min(...all.map(q=>q[1])),y1=Math.max(...all.map(q=>q[1]));
+  const size=Math.max(x1-x0,y1-y0)*1.18,mx=(x0+x1)/2,my=(y0+y1)/2,sc=360/size;
+  const S=(x,y)=>{const[a,b]=rt(x,y);return[180+(a-mx)*sc,180-(b-my)*sc]};
+  const line=arr=>arr.map(q=>S(q[0],q[1]).map(n=>n.toFixed(1)).join(',')).join(' ');
+  const ray=b=>{const[a,bq]=S(Math.sin(rad(b))*size*2,Math.cos(rad(b))*size*2);const[f0,f1]=S(0,0);return `<line x1="${f0}" y1="${f1}" x2="${a}" y2="${bq}"/>`};
+  const d=res.dir,I=p.inb;
+  const sect=[['Direct',I+200*d,'direct'],['Offset',I+325*d,'offset'],['Parallel',I+55*d,'parallel']].map(([n,b,k])=>{
+    let[a,bq]=S(Math.sin(rad(b))*size*0.36,Math.cos(rad(b))*size*0.36);a=clamp(a,36,324);bq=clamp(bq,90,338);
+    return `<text x="${a}" y="${bq}" text-anchor="middle" class="${k===res.entry?'on':''}">${n}</text>`}).join('');
+  const wedge=(a0,a1,on)=>{const pp=[S(0,0)];for(let a=a0;a<=a1+0.01;a+=5){const b=I+d*a;pp.push(S(Math.sin(rad(b))*size*2,Math.cos(rad(b))*size*2))}
+    return `<polygon points="${pp.map(q=>q.map(n=>n.toFixed(1)).join(',')).join(' ')}" fill="${on?'var(--mag)':'var(--ink)'}" fill-opacity="${on?.1:.035}"/>`};
+  const wedges=wedge(110,290,res.entry==='direct')+wedge(290,360,res.entry==='offset')+wedge(0,110,res.entry==='parallel');
+  const B=x=>String(Math.round(norm(x))%360||360).padStart(3,'0');
+  const abeam=(()=>{const e1=S(Math.sin(rad(I+90))*size*2,Math.cos(rad(I+90))*size*2),e2=S(Math.sin(rad(I-90))*size*2,Math.cos(rad(I-90))*size*2);
+    let[lx,ly]=S(Math.sin(rad(I-90*d))*size*0.3,Math.cos(rad(I-90*d))*size*0.3);lx=clamp(lx,44,316);ly=clamp(ly,70,330);
+    return `<line x1="${e1[0]}" y1="${e1[1]}" x2="${e2[0]}" y2="${e2[1]}" stroke="var(--ink)" stroke-opacity=".7" stroke-width="1.3" stroke-dasharray="10 3 2 3"/>
+    <text x="${lx}" y="${ly-6}" font-size="12" font-family="B612 Mono,monospace" font-weight="700" text-anchor="middle" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="4">${B(I-90)}/${B(I+90)}</text>`})();
+  const seg=k=>sim.pts.filter((q,i)=>q.seg===k&&i<=upto).map(q=>[q.x,q.y]);
+  const s1=seg(1),s2=seg(2);
+  if(s1.length&&s2.length)s2.unshift(s1[s1.length-1]);
+  const[fx,fy]=S(0,0),q=sim.pts[upto];
+  const[px,py]=S(q.x,q.y);
+  const ia=S(-L*0.85*ux,-L*0.85*uy),ib=S(-L*0.3*ux,-L*0.3*uy);
+  const wb=norm(p.wd+180-rot);
+  svg.innerHTML=`<defs><marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs>
+  ${showSect?`<g>${wedges}</g><g stroke="var(--mute)" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="4 4">${ray(I+110*d)}${ray(I+290*d)}${ray(I)}</g>
+  <g font-size="12" fill="var(--mute)" class="sect">${sect}</g>`:''}
+  ${abeam}
+  ${(()=>{const Lf=L*1.25,a=S(0,0),f=k=>{const b=I+180+k*5;return S(Math.sin(rad(b))*Lf,Math.cos(rad(b))*Lf)},p1=f(1),p2=f(-1);
+     return `<polygon points="${a.join(',')} ${p1.join(',')} ${p2.join(',')}" fill="var(--hold)" fill-opacity=".10" stroke="var(--hold)" stroke-opacity=".45" stroke-width="1" stroke-dasharray="3 3"/>`})()}
+  <polyline points="${line(tpl)}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <line x1="${ia[0]}" y1="${ia[1]}" x2="${ib[0]}" y2="${ib[1]}" stroke="var(--mute)" stroke-width="1.5" style="color:var(--mute)" marker-end="url(#ar)"/>
+  <polyline points="${line(sim.pts.filter((q,i)=>q.seg===0&&i<=upto).map(q=>[q.x,q.y]).concat(upto>=sim.pts.findIndex(q=>q.seg>0)?[[0,0]]:[]))}" fill="none" stroke="var(--app)" stroke-width="2"/>
+  <polyline points="${line(s1)}" fill="none" stroke="var(--mag)" stroke-width="2.6" stroke-linejoin="round"/>
+  <polyline points="${line(sim.pts.filter((q,i)=>q.dl&&i<=upto).map(q=>[q.x,q.y]))}" fill="none" stroke="var(--dly)" stroke-width="4" stroke-linecap="round"/>
+  <polyline points="${line(s2)}" fill="none" stroke="var(--hold)" stroke-width="2.6" stroke-linejoin="round"/>
+  ${sim.estPt!=null&&upto>=sim.estPt?(()=>{const q=sim.pts[sim.estPt],[ex,ey]=S(q.x,q.y);return `<circle cx="${ex}" cy="${ey}" r="4.5" fill="var(--card)" stroke="var(--hold)" stroke-width="2.2"/><text x="${ex}" y="${ey-9}" font-size="10" text-anchor="middle" fill="var(--hold)" paint-order="stroke" stroke="var(--card)" stroke-width="3">Est ±5°</text>`})():''}
+  <g fill="var(--ink)">${sim.marks.filter(m=>m[2]<=upto).map(m=>{const[a,b]=S(m[0],m[1]);return `<circle cx="${a}" cy="${b}" r="2.6"/>`}).join('')}</g>
+  <path d="M${fx},${fy-8}L${fx+7},${fy+5}L${fx-7},${fy+5}z" fill="var(--card)" stroke="var(--ink)" stroke-width="1.8"/>
+  <text x="${fx}" y="${fy+20}" font-size="12" text-anchor="middle" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="3">Fix</text>
+  <g transform="translate(${px},${py}) rotate(${q.h-rot}) scale(1.55)">${apache((q.t*55)%90)}</g>
+  <g transform="translate(28,34)" font-size="11" fill="var(--mute)"><g transform="rotate(${-rot})"><path d="M0,-16L5,0L-5,0z" fill="var(--ink)"/><line y1="0" y2="12" stroke="var(--ink)" stroke-width="1.5"/></g><text y="28" text-anchor="middle">N</text></g>
+  <g transform="translate(322,34)" font-size="11" fill="var(--mute)">${p.ws?windSym(wb,40):''}<text y="${p.ws?36:4}" text-anchor="middle">${p.ws?H(p.wd)+'/'+Math.round(p.ws):'Calm'}</text></g>
+  <text x="180" y="354" font-size="10" text-anchor="middle" fill="var(--mute)">${headUp?'Heading '+H(p.hdg)+' up':'North up'} · 1 min inbound = ${L.toFixed(1)} nm</text>`;
+  $('phase').textContent=`T${q.t<0?'−':'+'}${T(Math.abs(q.t))}  ${q.ph}`;
+}
+
+function results(p,res){
+  const simpleOut=Math.max(0,60-Math.round(res.gsOut-p.tas));
+  const side=res.d>0?'right':'left';
+  const ent={direct:'Direct',offset:'Offset (teardrop)',parallel:'Parallel'}[res.entry];
+  const turn=res.dir>0?'right':'left',opp=res.dir>0?'left':'right';
+  const rd=sdiff(p.hdg,p.inb);
+  const dj=!res.djDelay?`At the fix, start the clock, turn ${turn} onto the outbound heading and fly the hold.`
+    :res.djSide?`Direct join delay ${res.djDelay} s (5 s per 30°, max 15 s). At the fix, start the clock and hold heading ${H(p.hdg)} for ${res.djDelay} s, then turn ${turn} rate 1 onto the outbound heading.`
+    :`Direct join delay ${res.djDelay} s (5 s per 30°, max 15 s). At the fix, start the clock, turn ${turn} rate 1 and roll out on ${H(res.djPause)}, pause ${res.djDelay} s, then continue the turn onto the outbound heading.`;
+  const how={direct:dj,
+    offset:`At the fix, turn onto ${H(res.offTrk)} (30° to the holding side) for 1 min, then turn ${turn} to intercept the inbound track.`,
+    parallel:`At the fix, turn ${opp} onto the outbound heading on the non-holding side for 1 min, then turn ${opp} back to the fix or the inbound track.`}[res.entry];
+  $('entry').textContent=ent;
+  $('entryTxt').textContent=`Heading is ${Math.abs(Math.round(rd))}° ${rd>=0?'right':'left'} of the inbound track. ${how}`;
+  $('near').textContent=res.near?`Within 5° of the ${res.near[0]}/${res.near[1]} boundary, so either entry is acceptable.`:'';
+  const drift=res.d===0?'0°':`${Math.abs(res.d)}° ${side==='right'?'R':'L'}`;
+  const sim=$('res');
+  const row=(k,v,sub,hl)=>`<div class="${hl?'hl':''}"><span class="k">${k}</span><b>${v}</b><span>${sub}</span></div>`;
+  sim.innerHTML=
+    row('Outbound heading',H(res.outHdg),`3× drift: ${H(res.out)} ${res.d>0?'−':'+'} ${Math.abs(3*res.d)}°`,1)+
+    row('Outbound track',H(res.outTrk),`2× drift: ${H(res.out)} ${res.d>0?'−':'+'} ${Math.abs(2*res.d)}°`,1)+
+    row('Outbound time',T(simpleOut),`1 s per kt: GS outbound ${Math.round(res.gsOut)} kt vs ${Math.round(p.tas)} kt TAS (${Math.round(res.gsOut-p.tas)>=0?'−':'+'}${Math.abs(Math.round(res.gsOut-p.tas))} s)`,1)+
+    row('Inbound heading',H(res.inHdg),`1× drift on ${H(p.inb)}`)+
+    row('Drift',drift,`${res.d===0?'No crosswind':'Wind from the '+side} · max drift ${res.maxDrift.toFixed(0)}° · crosswind ${Math.abs(Math.round(res.xw))} kt`)+
+    row('Groundspeed',`${Math.round(res.gsIn)}/${Math.round(res.gsOut)}`,'kt inbound / outbound')+
+    row('Simulated outbound leg',T(res.tSec),res.warn||'Timed from abeam, as flown in the diagram');
+}
+
+function run(){
+  const p=read();let e='';
+  if([p.hdg,p.tas,p.inb,p.wd,p.ws].some(Number.isNaN))e='Fill in every box.';
+  else if(p.tas<40||p.tas>250)e='Airspeed should be between 40 and 250 kt (Apache: typically 80–130).';
+  else if(p.ws<0||p.ws>=p.tas*0.6)e='Wind speed must be less than 60% of the airspeed.';
+  $('err').textContent=e;if(e)return;
+  try{localStorage.setItem(KEY,JSON.stringify({...p,headUp,showSect}))}catch(_){}
+  P=p;R=compute(p);sim=simulate(p,R);window.simRes=sim;
+  results(p,R);stop();$('scrub').max=sim.pts.length-1;$('scrub').value=sim.pts.length-1;draw(sim.pts.length-1);
+}
+function stop(){if(anim){cancelAnimationFrame(anim);anim=null}$('play').textContent='▶ Play'}
+$('play').onclick=()=>{
+  if(anim){stop();return}
+  let i=+$('scrub').value;if(i>=sim.pts.length-1)i=0;
+  const t0=performance.now(),st=sim.pts[i].t,speed=matchMedia('(prefers-reduced-motion:reduce)').matches?200:30;
+  $('play').textContent='❚❚ Pause';
+  const tick=now=>{const tt=st+(now-t0)/1000*speed;while(i<sim.pts.length-1&&sim.pts[i+1].t<=tt)i++;$('scrub').value=i;draw(i);
+    if(i>=sim.pts.length-1){stop();return}anim=requestAnimationFrame(tick)};
+  anim=requestAnimationFrame(tick);
+};
+$('scrub').oninput=e=>{stop();draw(+e.target.value)};
+const setView=h=>{headUp=h;for(const[id,on]of[['vN',!h],['vH',h]]){$(id).setAttribute('aria-pressed',on);$(id).setAttribute('aria-checked',on)}if(P){draw(+$('scrub').value);try{localStorage.setItem(KEY,JSON.stringify({...P,headUp,showSect}))}catch(_){}}};
+const setSect=v=>{showSect=v;for(const[id,on]of[['sOn',v],['sOff',!v]]){$(id).setAttribute('aria-pressed',on);$(id).setAttribute('aria-checked',on)}if(P){draw(+$('scrub').value);try{localStorage.setItem(KEY,JSON.stringify({...P,headUp,showSect}))}catch(_){}}};
+$('sOn').onclick=()=>setSect(true);$('sOff').onclick=()=>setSect(false);
+$('vN').onclick=()=>setView(false);$('vH').onclick=()=>setView(true);
+const setDir=r=>{right=r;$('rh').setAttribute('aria-pressed',r);$('lh').setAttribute('aria-pressed',!r);run()};
+$('rh').onclick=()=>setDir(true);$('lh').onclick=()=>setDir(false);
+['hdg','tas','inb','wd','ws'].forEach(id=>{const el=$(id);
+  el.addEventListener('focus',()=>{el.dataset.prev=el.value;el.value=''});
+  el.addEventListener('blur',()=>{if(el.value.trim()===''){el.value=el.dataset.prev||'';run()}});
+  el.addEventListener('input',()=>{if(el.value!=='')run()});});
+const setHidden=hd=>{hidden=hd;document.body.classList.toggle('hidden',hd);$('quiz').setAttribute('aria-pressed',hd);$('quiz').textContent=hd?'Show answers':'Hide answers'};
+$('quiz').onclick=()=>setHidden(!hidden);
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>setHidden(false));
+$('rand').onclick=()=>{
+  const ri=(a,b,st)=>a+st*Math.floor(Math.random()*((b-a)/st+1));
+  $('hdg').value=String(ri(5,360,5)).padStart(3,'0');$('tas').value=Math.random()<0.5?100:120;$('inb').value=String(ri(10,360,10)).padStart(3,'0');
+  $('wd').value=String(ri(10,360,10)).padStart(3,'0');$('ws').value=ri(0,30,5);right=Math.random()<0.8;
+  $('rh').setAttribute('aria-pressed',right);$('lh').setAttribute('aria-pressed',!right);
+  setHidden(true);run();
+};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s){['hdg','tas','inb','wd','ws'].forEach(k=>{if(s[k]!=null)$(k).value=s[k]});right=s.right!==false;headUp=!!s.headUp;showSect=s.showSect!==false;
+  $('rh').setAttribute('aria-pressed',right);$('lh').setAttribute('aria-pressed',!right);setView(headUp);setSect(showSect)}}catch(_){}
+run();
+{const hp=$("hpa"),ig=$("inhg"),K=29.92/1013;
+  hp.addEventListener('input',()=>{const v=parseFloat(hp.value);if(!isNaN(v))ig.value=(v*K).toFixed(2)});
+  ig.addEventListener('input',()=>{const v=parseFloat(ig.value);if(!isNaN(v))hp.value=Math.round(v/K)});
+  for(const el of[hp,ig]){el.addEventListener('focus',()=>{el.dataset.prev=el.value;el.value=''});el.addEventListener('blur',()=>{if(el.value.trim()==='')el.value=el.dataset.prev||''})}}
+const TABS={hold:['tH','tabHold','Hold entry trainer'],wx:['tW','tabWx','LCT weather'],freq:['tF','tabFq','Frequencies'],cbta:['tC','tabCb','CBTA']};
+const setTab=t=>{if(t===true)t='wx';if(t===false)t='hold';if(!TABS[t])t='hold';
+  for(const[k,[b,pn]]of Object.entries(TABS)){$(b).setAttribute('aria-selected',k===t);$(pn).hidden=k!==t}
+  document.querySelector('header h1').textContent=TABS[t][2];document.querySelector('header p').style.visibility=t==='hold'?'visible':'hidden';
+  try{localStorage.setItem(KEY+'.tab',t)}catch(_){};if(t==='hold'&&P)draw(+$('scrub').value);if(t==='freq')loadFreqs()};
+// ---- CBTA notes sheet ----
+const CBK=KEY+'.cbta';
+let CB=null;
+function cbBlank(){return{f:{},ev:[{},{}],t:null}}
+function cbLoad(){try{CB=JSON.parse(localStorage.getItem(CBK))||cbBlank()}catch(_){CB=cbBlank()}if(!CB.ev||!CB.ev.length)CB.ev=[{},{}];if(!CB.f)CB.f={}}
+let cbTimer=null;
+function cbSave(){clearTimeout(cbTimer);cbTimer=setTimeout(()=>{CB.t=new Date().toISOString();try{localStorage.setItem(CBK,JSON.stringify(CB));$('cbSaved').textContent='Saved on this device '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}catch(_){$('cbSaved').textContent='Could not save on this device'}},400)}
+function cbRender(){
+  for(const inp of document.querySelectorAll('#cbSheet .hdr input')){if(inp.type==='checkbox'){inp.checked=!!CB.f[inp.dataset.f];inp.onchange=()=>{CB.f[inp.dataset.f]=inp.checked;cbSave()}}else{inp.value=CB.f[inp.dataset.f]||'';inp.oninput=()=>{CB.f[inp.dataset.f]=inp.value;cbSave()}}}
+  const box=$('cbEvents');box.innerHTML='';
+  CB.ev.forEach((e,i)=>{const row=el('div','ev');
+    const side=(who,withMet)=>{const d=el('div'),h=el('div','evh');if(!withMet)h.style.gridTemplateColumns='minmax(0,1fr)';
+      const l1=el('label');l1.append(el('span','hl','Malfunction/Event '+who));const t1=el('input');t1.value=e[who+'t']||'';t1.oninput=()=>{e[who+'t']=t1.value;cbSave()};t1.setAttribute('aria-label','Malfunction or event '+who);l1.append(t1);h.append(l1);
+      if(withMet){const l2=el('label');l2.append(el('span','hl','MET'));const t2=el('input');t2.value=e.met||'';t2.oninput=()=>{e.met=t2.value;cbSave()};t2.setAttribute('aria-label','MET');l2.append(t2);h.append(l2)}
+      const ta=el('textarea');ta.value=e[who+'n']||'';ta.placeholder='Notes for the debrief…';ta.oninput=()=>{e[who+'n']=ta.value;cbSave()};ta.setAttribute('aria-label',who+' notes');
+      d.append(h,ta);return d};
+    row.append(side('CPG',true),side('PLT',false));
+    if(CB.ev.length>1){const tools=el('div','evtools');tools.style.gridColumn='1/-1';const rm=el('button',null,'Remove this row');rm.type='button';
+      rm.onclick=()=>{if(rm.dataset.sure){CB.ev.splice(i,1);cbSave();cbRender()}else{rm.dataset.sure=1;rm.textContent='Tap again to remove';setTimeout(()=>{rm.textContent='Remove this row';delete rm.dataset.sure},3000)}};tools.append(rm);row.append(tools)}
+    box.append(row)});
+  $('cbSaved').textContent=CB.t?'Saved on this device '+new Date(CB.t).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):''}
+function cbText(){const f=CB.f,L=[];L.push('MALFUNCTIONS / PROCEDURAL INSTRUMENT FLYING');
+  L.push(`Date: ${f.date||''}   Sortie/LCT: ${f.sortieA||''} / ${f.sortieB||''}   Sortie: ${f.sortie||''}`);
+  L.push(`On motion: ${f.onA||''} / ${f.onB||''}   Entry IMC: ${f.entryImc||''}   CPG: ${f.cpg||''}${f.acCpg?' (A/C)':''}`);
+  L.push(`Off motion: ${f.offA||''} / ${f.offB||''}   Exit IMC: ${f.exitImc||''}   Pilot: ${f.pilot||''}${f.acPlt?' (A/C)':''}`);
+  CB.ev.forEach((e,i)=>{L.push('',`EVENT ${i+1}`,`CPG: ${e.CPGt||''}   MET: ${e.met||''}`);if(e.CPGn)L.push(e.CPGn);L.push(`PLT: ${e.PLTt||''}`);if(e.PLTn)L.push(e.PLTn)});
+  return L.join('\n')}
+cbLoad();cbRender();
+$('cbAdd').onclick=()=>{CB.ev.push({});cbSave();cbRender()};
+$('cbPrint').onclick=()=>{document.body.classList.add('printcb');window.print();setTimeout(()=>document.body.classList.remove('printcb'),500)};
+$('cbCopy').onclick=async()=>{try{await navigator.clipboard.writeText(cbText());$('cbSaved').textContent='Copied to clipboard'}catch(_){$('cbSaved').textContent='Copy failed on this browser'}};
+$('cbNew').onclick=()=>{const b=$('cbNew');if(b.dataset.sure){CB=cbBlank();cbSave();cbRender();b.textContent='New sheet';delete b.dataset.sure}else{b.dataset.sure=1;b.textContent='Clear all? Tap again';setTimeout(()=>{b.textContent='New sheet';delete b.dataset.sure},3000)}};
+$('tH').onclick=()=>setTab('hold');$('tW').onclick=()=>setTab('wx');$('tF').onclick=()=>setTab('freq');$('tC').onclick=()=>setTab('cbta');
+try{setTab(localStorage.getItem(KEY+'.tab')||'hold')}catch(_){}
+// ---- Frequencies ----
+let FQ=null;
+async function loadFreqs(){if(FQ)return FQ;try{const r=await fetch('../freqs.json?v='+APP_V);FQ=r.ok?await r.json():{}}catch(_){FQ={}}
+  try{const last=localStorage.getItem(KEY+'.fq');if(last&&FQ[last]&&!$('fqOut').childElementCount)showFreq(last)}catch(_){}return FQ}
+const FQCATS=['ATIS','Ground','Tower','Approach','Radar','Talkdown','Other'];
+function fqSearch(q){q=q.trim().toLowerCase();if(!q||!FQ)return[];const up=q.toUpperCase(),res=[];
+  for(const[id,e]of Object.entries(FQ)){let sc=-1;if(id===up||e.g===up)sc=0;else if(id.startsWith(up))sc=1;else if(e.n.toLowerCase().startsWith(q))sc=2;
+    else if(e.n.toLowerCase().includes(q)||(e.m||'').toLowerCase().includes(q))sc=3;if(sc>=0)res.push([sc,id,e])}
+  return res.sort((a,b)=>a[0]-b[0]||a[2].n.localeCompare(b[2].n)).slice(0,8)}
+function showFreq(id){const e=FQ[id];const out=$('fqOut');out.innerHTML='';$('fqs').innerHTML='';if(!e)return;
+  try{localStorage.setItem(KEY+'.fq',id)}catch(_){}
+  const h=el('div','fqhead');h.append(el('h3',null,e.n));h.append(el('span','mono',id));if(e.mil)h.append(el('span','mil','MIL'));out.append(h);
+  if(e.m)out.append(el('div','wxsub',e.m));
+  for(const c of FQCATS){const rows=e.f.filter(f=>f[0]===c);if(!rows.length)continue;const g=el('div','fqgrp');g.append(el('h4',null,c));
+    for(const f of rows){const r=el('div','fqrow'),uhf=f[1]>200;r.append(el('b',null,f[1].toFixed(3)),el('span','band'+(uhf?' U':''),uhf?'UHF':'VHF'),
+      el('span',null,(f[2]&&f[2]!==f[3]?f[2]:f[3])+(f[4]==='corrected'?' · decimal corrected':f[4]==='local'?' · local entry':'')));g.append(r)}
+    out.append(g)}
+  if(!e.f.length)out.append(el('p','wxsub','No frequencies listed.'));
+  const nav=e.nav||[],ils=nav.filter(n=>n[0]==='ILS'),oth=nav.filter(n=>n[0]!=='ILS');
+  const table=(title,heads,rows)=>{const g=el('div','fqgrp');g.append(el('h4',null,title));const t=el('div','navt');
+    heads.forEach(h=>t.append(el('span','hd',h)));rows.forEach(r=>{r.cells.forEach((c,i)=>t.append(i===0||i===2?el('b',null,c||'—'):el('span','mono',c||'—')));if(r.sub)t.append(el('span','sub',r.sub))});g.append(t);return g};
+  const rwyOf=d=>{const m=(d||'').match(/(\d{2}[LRC]?(?:\/\d{2}[LRC]?)?)/);return m?m[1]:''};
+  out.append(ils.length?table('ILS',['Runway','Ident','Freq MHz','Channel'],ils.map(n=>({cells:[rwyOf(n[4]),n[1],n[2],n[3]]})))
+    :(()=>{const g=el('div','fqgrp');g.append(el('h4',null,'ILS'),el('p','wxsub','No ILS in the data for this airfield.'));return g})());
+  if(oth.length)out.append(table('Nav aids',['Type','Ident','Freq','Channel'],oth.map(n=>({cells:[n[0],n[1],n[2],n[3]],sub:n[4]&&n[4]!==e.n?n[4]:''}))));}
+{const q=$('fqq');
+  q.addEventListener('input',async()=>{await loadFreqs();const ul=$('fqs');ul.innerHTML='';
+    for(const[,id,e]of fqSearch(q.value)){const li=el('li'),b=el('button');b.type='button';b.append(el('b',null,id),el('span',null,e.n+(e.mil?' · MIL':'')));
+      b.onclick=()=>{q.value='';q.blur();showFreq(id)};li.append(b);ul.append(li)}});
+  q.addEventListener('keydown',e=>{if(e.key==='Enter'){const r=fqSearch(q.value);if(r.length){e.preventDefault();q.value='';q.blur();showFreq(r[0][1])}}});}
+$('refresh').onclick=hardReload;$('upd').onclick=hardReload;
+checkUpdate(true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpdate(true);if(wxCurrent)lookupWx()}});
+$('wxForm').addEventListener('submit',e=>{e.preventDefault();$('icao').blur();lookupWx()});
+{const ic=$('icao');ic.addEventListener('focus',()=>{ic.dataset.prev=ic.value;ic.value=''});ic.addEventListener('blur',()=>{if(!ic.value.trim())ic.value=ic.dataset.prev||''});
+ try{const s=localStorage.getItem(KEY+'.icao');if(s)ic.value=s}catch(_){}}
+}
+</script>
+<style>.sect text.on{fill:var(--mag);font-weight:700}</style>
+</body>
+</html>
