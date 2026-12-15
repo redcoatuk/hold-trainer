@@ -243,6 +243,12 @@ details li{margin-bottom:4px}
 <div id="tabCb" role="tabpanel" hidden>
 <style>
 #tabCb [hidden]{display:none!important}
+.fmenu{position:relative}.fmenu summary{list-style:none;cursor:pointer;font-weight:700;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:3px 12px;font-size:14px;line-height:24px}
+.fmenu summary::-webkit-details-marker{display:none}
+.fmenu .fm{position:absolute;z-index:20;top:calc(100% + 4px);left:0;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);padding:4px;min-width:220px;display:grid}
+#tabCb .fm button{border:0;text-align:left;display:flex;justify-content:space-between;gap:12px;align-items:center;min-height:34px}
+.fm button:hover{background:var(--bg)}.fm hr{border:0;border-top:1px solid var(--line);margin:4px 0}
+@media print{.fmenu{display:none!important}}
 /* compact controls in the CBTA tab: maximum space for writing */
 body.cbmode header{margin-bottom:6px}body.cbmode h1{font-size:20px}body.cbmode header p{display:none}
 body.cbmode .tools button,body.cbmode .pconv{min-height:34px}
@@ -386,7 +392,7 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
   body.printcb .ev{break-inside:avoid}
 }
 </style>
-<div class="cbtop"><nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtLog" aria-selected="true" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtSheet" aria-selected="false" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav><span class="fsz" role="group" aria-label="Notes text size"><button type="button" id="fsDn" aria-label="Smaller text">A−</button><span id="fsV" aria-live="polite">12 pt</span><button type="button" id="fsUp" aria-label="Larger text">A+</button></span></div>
+<div class="cbtop"><details class="fmenu" id="fMenu"><summary>File ▾</summary><div class="fm" role="menu"><button type="button" role="menuitem" data-a="new">New</button><button type="button" role="menuitem" data-a="open">Open… <kbd>Ctrl+O</kbd></button><button type="button" role="menuitem" data-a="save">Save <kbd>Ctrl+S</kbd></button><button type="button" role="menuitem" data-a="saveas">Save as…</button><hr><button type="button" role="menuitem" data-a="print">Print / save PDF</button><button type="button" role="menuitem" data-a="copy">Copy as text</button></div></details><nav class="cbnav" role="tablist" aria-label="CBTA sections"><button role="tab" id="cbtLog" aria-selected="true" aria-controls="cbvLog">Live notes</button><button role="tab" id="cbtDb" aria-selected="false" aria-controls="cbvDb">Debrief</button><button role="tab" id="cbtSheet" aria-selected="false" aria-controls="cbvSheet">Written sheet</button><button role="tab" id="cbtRef" aria-selected="false" aria-controls="cbvRef">Reference</button></nav><span class="fsz" role="group" aria-label="Notes text size"><button type="button" id="fsDn" aria-label="Smaller text">A−</button><span id="fsV" aria-live="polite">12 pt</span><button type="button" id="fsUp" aria-label="Larger text">A+</button></span><small id="fName" class="cbsaved"></small></div><input type="file" id="fOpen" accept=".json,.cbta,application/json" hidden>
 <section id="cbvLog" class="cbsub" role="tabpanel" aria-labelledby="cbtLog">
   <div class="lgtop">
     <div class="lgf"><label>Sortie <input class="f" data-cf="sortie" aria-label="Sortie"></label><label>CPG <input class="f" data-cf="cpg" aria-label="CPG name"></label><label>Pilot <input class="f" data-cf="pilot" aria-label="Pilot name"></label></div>
@@ -466,7 +472,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.4';
+const APP_V='2026-12-15.5';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -1142,6 +1148,31 @@ try{cbSub(localStorage.getItem(KEY+'.cbsub')||'log')}catch(_){cbSub('log')}
 {let sh=true;try{sh=localStorage.getItem(KEY+'.cbside')!=='0'}catch(_){}
  const ap=()=>{document.querySelector('.lggrid').classList.toggle('noside',!sh);$('lgHelp').setAttribute('aria-pressed',sh)};ap();
  $('lgHelp').onclick=()=>{sh=!sh;try{localStorage.setItem(KEY+'.cbside',sh?'1':'0')}catch(_){}ap()}}
+// ---- File menu: New / Open / Save / Save as (a .json file on this computer) ----
+let fHandle=null,fNameV='';
+const fData=()=>JSON.stringify({app:'hold-trainer-cbta',v:1,saved:new Date().toISOString(),sheet:CB,log:LG},null,1);
+const fDefName=()=>((CB.f.date||new Date().toISOString().slice(0,10))+' '+(CB.f.sortie||'sortie')).replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')+'.cbta.json';
+const fShow=(m)=>{$('fName').textContent=(fNameV?fNameV+' · ':'')+(m||'')};
+function fAfterLoad(){cbSave();lgSave();cbRender();lgSyncFields();lgRenderList(true);lgClockUI();lgPreview();if(cbCur==='db')dbRender()}
+async function fSave(as){const data=fData();
+  if(window.showSaveFilePicker){try{if(!fHandle||as)fHandle=await showSaveFilePicker({suggestedName:fNameV||fDefName(),types:[{description:'CBTA notes',accept:{'application/json':['.json']}}]});
+      const w=await fHandle.createWritable();await w.write(data);await w.close();fNameV=fHandle.name;fShow('saved '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',hour12:false}));return}
+    catch(e){if(e&&e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=fNameV||fDefName();document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);fNameV=a.download;fShow('downloaded')}
+function fLoadText(txt,name){try{const j=JSON.parse(txt);if(!j||j.app!=='hold-trainer-cbta')throw 0;CB=j.sheet||cbBlank();if(!CB.ev||!CB.ev.length)CB.ev=[{},{}];if(!CB.f)CB.f={};LG=j.log||lgBlank();if(!Array.isArray(LG.n))LG.n=[];if(!LG.clk)LG.clk={acc:0,st:null};LG.clk.st=null;
+  LG.seq=LG.n.reduce((m,n)=>Math.max(m,n.id||0),0)+1;lgEdit=null;fNameV=name;fAfterLoad();fShow('opened')}catch(_){fShow('That file is not a CBTA notes file')}}
+async function fOpen(){if(window.showOpenFilePicker){try{const[h]=await showOpenFilePicker({types:[{description:'CBTA notes',accept:{'application/json':['.json']}}]});fHandle=h;fLoadText(await(await h.getFile()).text(),h.name)}catch(e){}return}$('fOpen').value='';$('fOpen').click()}
+$('fOpen').onchange=async()=>{const f=$('fOpen').files[0];if(f){fHandle=null;fLoadText(await f.text(),f.name)}};
+function fNew(btn){if(!btn.dataset.sure){btn.dataset.sure=1;btn.firstChild.textContent='New: clear everything? Click again';setTimeout(()=>{btn.firstChild.textContent='New';delete btn.dataset.sure},3000);return false}
+  btn.firstChild.textContent='New';delete btn.dataset.sure;CB=cbBlank();LG=lgBlank();lgEdit=null;fHandle=null;fNameV='';fAfterLoad();fShow('');return true}
+for(const b of document.querySelectorAll('#fMenu .fm button'))b.onclick=async()=>{const a=b.dataset.a;let close=true;
+  if(a==='new')close=fNew(b);else if(a==='open')await fOpen();else if(a==='save')await fSave(false);else if(a==='saveas')await fSave(true);
+  else if(a==='copy'){const t=cbCur==='db'?dbText():cbCur==='log'?lgText():cbText();try{await navigator.clipboard.writeText(t);fShow('copied')}catch(_){fShow('copy failed')}}
+  else if(a==='print'){if(cbCur==='db')$('dbPrint').click();else{if(cbCur!=='sheet')cbSub('sheet');$('cbPrint').click()}}
+  if(close)$('fMenu').open=false};
+document.addEventListener('click',e=>{if(!e.target.closest('#fMenu'))$('fMenu').open=false});
+document.addEventListener('keydown',e=>{if($('tabCb').hidden||!(e.ctrlKey||e.metaKey)||e.altKey)return;const k=e.key.toLowerCase();
+  if(k==='s'){e.preventDefault();fSave(e.shiftKey)}else if(k==='o'){e.preventDefault();fOpen()}});
 // notes text size, datum 12 pt
 let FS=12;try{FS=+localStorage.getItem(KEY+'.cbfs')||12}catch(_){}
 const fsSet=v=>{FS=Math.max(8,Math.min(24,v));$('tabCb').style.setProperty('--cbfs',FS+'pt');$('fsV').textContent=FS+' pt';try{localStorage.setItem(KEY+'.cbfs',FS)}catch(_){}};
