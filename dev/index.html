@@ -70,7 +70,7 @@ header p{margin:4px 0 0;color:var(--mute);font-size:14px}
 </style>
 <button id="upd">A new version is available. Tap to update.</button>
 <style>
-.tabs.nocb{grid-template-columns:repeat(3,minmax(0,1fr))!important}.tabs.nocb #tC,.tabs.nocb #tR{display:none}
+.tabs.nocb{grid-template-columns:1.3fr 1fr 1fr .6fr!important}.tabs.nocb #tC{display:none}.tabs.nocb button{font-size:14px;padding:6px 3px}
 .tabs{display:grid;grid-template-columns:1.25fr 1fr 1fr .8fr .6fr;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px;background:var(--card)}
 .tabs button{border:0;border-radius:0;font-weight:700;min-height:48px;line-height:1.2;padding:6px 8px}
 .tabs button[aria-selected=true]{background:var(--ink);color:var(--card)}
@@ -549,7 +549,9 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
 #tabRt .empty{font-size:13px;color:var(--mute);padding:10px;border:1px dashed var(--line);border-radius:8px}
 #tabRt .msg{font-size:12px;color:var(--hold);min-height:1em}
 @media(max-width:1180px){#tabRt .rtgrid{grid-template-columns:minmax(0,1fr) 320px}#tabRt .rtnav{display:none}}
-@media(max-width:740px){#tabRt .rtgrid{grid-template-columns:1fr}#tabRt .rtpl{position:static;max-height:none}}
+@media(max-width:740px){#tabRt .rtgrid{grid-template-columns:1fr}#tabRt .rtpl{position:static;max-height:none}#tabRt .rtjump.rtjump{display:block}}
+#tabRt .rtjump{display:none;position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:5;min-height:40px;border-radius:20px;background:var(--ink);color:var(--card);font-weight:700;box-shadow:0 2px 8px #0004}
+@media(max-width:560px){#tabRt .rtx{grid-template-columns:1fr}#tabRt .rtx .hd{display:none}#tabRt .ph,#tabRt .ph.c{grid-column:1}#tabRt .ph.c{margin-left:22px}#tabRt .ph::before{content:'A/C';font:700 10px 'B612',sans-serif;color:var(--ac);padding-top:3px;flex:none}#tabRt .ph.c::before{content:'ATC';color:var(--atc)}#tabRt ol{columns:1}#tabRt .ph button{opacity:1}}
 #tabRt .rtpo{display:none}
 @media print{
   body.printrt header,body.printrt .tabs,body.printrt #upd,body.printrt .devbar,body.printrt [role=tabpanel]:not(#tabRt),body.printrt #tabRt .rtgrid{display:none!important}
@@ -586,6 +588,7 @@ mark.r{background:#ffb3b3;color:#111}mark.g{background:#b6efc4;color:#111}mark.b
 </aside>
 </div>
 <div id="rtPrintOut" class="rtpo"></div>
+<button type="button" class="rtjump" id="rtJump">Reading list</button>
 </div>
 </div>
 
@@ -600,7 +603,7 @@ const H=h=>String(Math.round(norm(h))%360||360).padStart(3,'0')+'°';
 const T=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 let right=true, headUp=false, showSect=true, hidden=false, sim=null, P=null, R=null, anim=null;
 const KEY='holdTrainerDev.v1';
-const APP_V='2026-12-15.16';
+const APP_V='2026-12-15.17';
 const hardReload=()=>location.replace(location.pathname+'?v='+Date.now());
 async function checkUpdate(auto){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
   const old=j.v&&j.v!==APP_V;$('upd').classList.toggle('show',old);
@@ -1113,7 +1116,7 @@ const TABS={hold:['tH','tabHold','Hold entry trainer'],wx:['tW','tabWx','LCT wea
 // CBTA is for PC and iPad only: hide it on phones (small touch screens; iPads, including iPadOS reporting as a Mac, are allowed)
 const IS_PHONE=(()=>{const ua=navigator.userAgent||'';if(/iPhone|iPod|Windows Phone/i.test(ua)||/Android.+Mobile/i.test(ua))return true;
   const touch=matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches;return touch&&Math.min(screen.width,screen.height)<600})();
-if(IS_PHONE){document.querySelector('.tabs').classList.add('nocb');delete TABS.cbta;delete TABS.rt}
+if(IS_PHONE){document.querySelector('.tabs').classList.add('nocb');delete TABS.cbta}
 const setTab=t=>{if(t===true)t='wx';if(t===false)t='hold';if(!TABS[t])t='hold';
   for(const[k,[b,pn]]of Object.entries(TABS)){$(b).setAttribute('aria-selected',k===t);$(pn).hidden=k!==t}
   document.querySelector('header h1').textContent=TABS[t][2];document.body.classList.toggle('cbmode',t==='cbta');document.querySelector('header p').style.visibility=t==='hold'?'visible':'hidden';
@@ -1766,6 +1769,7 @@ const WHO={A:'A/C',C:'ATC',H:'—'};
 const fit=ta=>{ta.style.height='auto';ta.style.height=ta.scrollHeight+'px'};
 function renderLists(){const s=R$('rtLists');s.innerHTML='';for(const[id,l]of Object.entries(S.lists)){const o=document.createElement('option');o.value=id;o.textContent=l.title||'Untitled list';s.append(o)}s.value=S.cur;R$('rtTitle').value=L().title||''}
 function renderList(toEnd){const box=R$('rtItems');box.innerHTML='';const it=L().items;
+  R$('rtJump').textContent='Reading list ('+it.length+') ↓';
   if(!it.length){box.innerHTML='<div class="empty">No phrases yet. Click phrases in the reference to build a list for the sortie.</div>';return}
   it.forEach((x,i)=>{const d=document.createElement('div');d.className='it'+(x.w==='C'?' c':'')+(PH.test(x.t)?' fill':'');PH.lastIndex=0;
     if(x.w==='H')d.style.borderLeftColor='var(--line)';
@@ -1795,6 +1799,7 @@ R$('rtCopy').onclick=async()=>{try{await navigator.clipboard.writeText(asText())
 R$('rtPrint').onclick=()=>{const l=L(),t0=document.title;document.title=l.title||'RT reading list';
   R$('rtPrintOut').innerHTML=(l.title?'<h1>'+esc(l.title)+'</h1>':'')+l.items.map(x=>x.w==='H'?'<h2>'+esc(x.t)+'</h2>':`<div class="pl${x.w==='C'?' c':''}"><b>${WHO[x.w]}</b><span>${esc(x.t)}</span></div>`).join('')+'<p class="src">Phraseology from CAA CAP 413 Ed 24, Chapter 10. Training use only.</p>';
   document.body.classList.add('printrt');window.print();setTimeout(()=>{document.body.classList.remove('printrt');document.title=t0},500)};
+R$('rtJump').onclick=()=>document.querySelector('#tabRt .rtpl').scrollIntoView({behavior:'smooth'});
 renderNav();render();renderLists();renderList();
 R$('tR').addEventListener('click',()=>requestAnimationFrame(()=>R$('rtItems').querySelectorAll('textarea').forEach(fit)));
 }
