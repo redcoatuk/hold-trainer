@@ -1,0 +1,132 @@
+# Hold Trainer sim weather file
+# ------------------------------------------------------------------
+# Used by the LCT weather tab when it is switched to Sim.
+# Copy this file, edit it in any text editor (Notepad, TextEdit),
+# save it as a .txt file and use "Load sim file" in the app.
+#
+# Rules
+#  - Lines that start with # are comments and are ignored.
+#  - SCENARIO starts a new scenario (one pre-planned mission).
+#    NOTES under it is shown to the instructor (optional).
+#  - AIRFIELD starts a new airfield inside the current scenario.
+#  - Under an airfield:
+#      METAR    the METAR, as it would be printed (required)
+#      TAF      the TAF (optional). Long lines can carry on onto
+#               the next line if that line starts with a space.
+#      INFO     ATIS information letter, e.g. D or Delta (optional,
+#               otherwise worked out from the METAR time)
+#      RUNWAY   runway in use, e.g. 26 or HALS 22 (optional,
+#               otherwise the runway most into wind)
+#      MESSAGE  extra line read out in the ATIS, e.g. Porton transit
+#               area closed (optional)
+#      NAME     airfield name to show (optional)
+#  - The colour state (BLU to RED) and the ATIS are worked out from
+#    the METAR, exactly as for live weather.
+#  - Only the time in the METAR (e.g. 151050Z = 1050Z) is used; the
+#    day is ignored, so a scenario can be flown on any date.
+# ------------------------------------------------------------------
+
+SCENARIO: Mission 1 - Benign westerly (BLU)
+NOTES: Good weather, moderate westerly. Use for first hold entries and the standard ATIS.
+
+AIRFIELD: EGVP
+METAR: EGVP 151050Z 25012KT 9999 FEW035 SCT050 11/05 Q1021
+TAF: EGVP 151000Z 1511/1520 25012KT 9999 SCT040
+INFO: A
+RUNWAY: 26
+MESSAGE: Porton transit area open
+
+AIRFIELD: EGVO
+METAR: EGVO 151050Z 26014KT 9999 SCT040 11/04 Q1021
+TAF: EGVO 151000Z 1511/1520 26014KT 9999 SCT040
+ TEMPO 1514/1518 26018G28KT
+
+AIRFIELD: EGBB
+METAR: EGBB 151050Z 25010KT 9999 FEW030 10/04 Q1022
+TAF: EGBB 151055Z 1512/1612 25010KT 9999 FEW030
+ BECMG 1600/1603 23006KT
+
+AIRFIELD: EGDM
+METAR: EGDM 151050Z 25013KT 9999 SCT038 11/05 Q1021
+TAF: EGDM 151000Z 1511/1520 25013KT 9999 SCT038
+
+
+SCENARIO: Mission 2 - Strong south-westerly, low cloud (GRN / YLO1)
+NOTES: Strong gusty wind for large drift corrections in the hold. Boscombe at Yellow 1.
+
+AIRFIELD: EGVP
+METAR: EGVP 151450Z 22025G38KT 6000 -RA BKN009 OVC015 10/09 Q0998
+TAF: EGVP 151400Z 1515/1524 22025G40KT 6000 -RA BKN008
+ TEMPO 1515/1520 3000 RA BKN005
+INFO: H
+RUNWAY: 26
+MESSAGE: Porton transit area closed
+
+AIRFIELD: EGVO
+METAR: EGVO 151450Z 21024G36KT 5000 RA BKN007 OVC012 10/09 Q0997
+TAF: EGVO 151400Z 1515/1524 21025G38KT 5000 RA BKN007
+ TEMPO 1515/1519 2500 +RA BKN004
+
+AIRFIELD: EGBB
+METAR: EGBB 151450Z 21020G32KT 4000 RA BKN006 OVC010 09/08 Q0999
+TAF: EGBB 151455Z 1515/1615 21020G34KT 4000 RA BKN006
+ BECMG 1521/1524 27015KT 9999 NSW SCT020
+
+AIRFIELD: EGDM
+METAR: EGDM 151450Z 22026G40KT 3000 RA BKN005 OVC010 10/09 Q0997
+TAF: EGDM 151400Z 1515/1524 22026G40KT 3000 RA BKN005
+ TEMPO 1515/1518 1500 +RA BKN003
+
+
+SCENARIO: Mission 3 - Morning fog, slow to clear (RED / AMB / YLO2)
+NOTES: Calm, fog and low stratus. Diversion planning: Boscombe best at Yellow 2.
+
+AIRFIELD: EGVP
+METAR: EGVP 150750Z 00000KT 0300 FG VV001 04/04 Q1027
+TAF: EGVP 150700Z 1508/1517 VRB02KT 0300 FG VV001
+ BECMG 1510/1512 3000 BR BKN005
+INFO: F
+RUNWAY: 26
+MESSAGE: Porton transit area open
+
+AIRFIELD: EGVO
+METAR: EGVO 150750Z VRB02KT 0900 BR BKN003 05/05 Q1027
+TAF: EGVO 150700Z 1508/1517 VRB02KT 0800 BR BKN003
+ BECMG 1510/1512 4000 BR BKN008
+
+AIRFIELD: EGBB
+METAR: EGBB 150750Z 03003KT 1200 BR OVC003 05/04 Q1028
+TAF: EGBB 150755Z 1509/1609 03003KT 1200 BR OVC003
+ BECMG 1511/1513 6000 NSW BKN010
+
+AIRFIELD: EGDM
+METAR: EGDM 150750Z 00000KT 2000 BR BKN004 05/05 Q1027
+TAF: EGDM 150700Z 1508/1517 VRB02KT 2000 BR BKN004
+ BECMG 1510/1512 6000 NSW SCT012
+
+
+SCENARIO: Mission 4 - Cold northerly, snow showers (WHT / GRN)
+NOTES: Northerly airflow with CB and snow showers. Watch for TEMPO deterioration.
+
+AIRFIELD: EGVP
+METAR: EGVP 151150Z 35018G30KT 7000 -SHSN SCT018CB BKN030 01/M04 Q1012 TEMPO 1500 SHSN BKN008
+TAF: EGVP 151100Z 1512/1521 35018G30KT 8000 -SHSN SCT018CB BKN030
+ TEMPO 1512/1521 1500 SHSN BKN008
+INFO: M
+RUNWAY: 35
+MESSAGE: Porton transit area open
+
+AIRFIELD: EGVO
+METAR: EGVO 151150Z 36020G32KT 9999 FEW020CB SCT035 02/M05 Q1011 TEMPO 2000 SHSN BKN010
+TAF: EGVO 151100Z 1512/1521 36020G32KT 9999 FEW020CB SCT035
+ TEMPO 1512/1521 2000 SHSN BKN010
+
+AIRFIELD: EGBB
+METAR: EGBB 151150Z 01016KT 9999 -SHSN FEW015CB BKN028 00/M04 Q1013
+TAF: EGBB 151155Z 1512/1612 01016G26KT 9999 FEW015CB BKN028
+ TEMPO 1512/1520 3000 SHSN BKN010
+
+AIRFIELD: EGDM
+METAR: EGDM 151150Z 35019G31KT 6000 -SHSN SCT014CB BKN025 01/M04 Q1011
+TAF: EGDM 151100Z 1512/1521 35019G31KT 6000 -SHSN SCT014CB BKN025
+ TEMPO 1512/1521 1200 SHSN BKN006
